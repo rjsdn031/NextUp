@@ -1,6 +1,7 @@
 package lab.p4c.nextup.feature.settings.ui
 
 import android.app.Activity
+import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -8,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material3.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
@@ -46,6 +48,7 @@ fun AlarmSettingsScreen(navController: NavController) {
     val settingsVm: SettingsViewModel = hiltViewModel()
     val settingsUi by settingsVm.ui.collectAsState()
     val debugVm: SettingsDebugViewModel = hiltViewModel()
+    val isExportingDebugData by debugVm.isExporting.collectAsState()
 
     val ctx = LocalContext.current
 
@@ -97,6 +100,17 @@ fun AlarmSettingsScreen(navController: NavController) {
             when (e) {
                 is SettingsDebugUiEvent.Toast ->
                     Toast.makeText(ctx, e.message, Toast.LENGTH_SHORT).show()
+                is SettingsDebugUiEvent.ShareFile -> {
+                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = e.mimeType
+                        putExtra(Intent.EXTRA_STREAM, e.uri)
+                        putExtra(Intent.EXTRA_SUBJECT, e.fileName)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    ctx.startActivity(
+                        Intent.createChooser(sendIntent, "데이터 추출 파일 공유")
+                    )
+                }
             }
         }
     }
@@ -263,7 +277,9 @@ fun AlarmSettingsScreen(navController: NavController) {
                     onNavigateUsage = { navController.navigate("usage") },
                     onClearTodaySurvey = { debugVm.clearTodaySurvey() },
                     onTestSurveyReminder = { debugVm.scheduleSurveyReminderInTenSec() },
-                    onTestUploader = { debugVm.triggerUploaderInSeconds(ctx, 10) }
+                    onTestUploader = { debugVm.triggerUploaderInSeconds(ctx, 10) },
+                    isExportingDebugData = isExportingDebugData,
+                    onExportDebugData = { debugVm.exportDebugData() },
                 )
             }
         }
@@ -292,6 +308,8 @@ private fun LazyListScope.settingsDebugItems(
     onClearTodaySurvey: () -> Unit,
     onTestSurveyReminder: () -> Unit,
     onTestUploader: () -> Unit,
+    isExportingDebugData: Boolean,
+    onExportDebugData: () -> Unit,
 ) {
     item {
         Text(
@@ -299,6 +317,30 @@ private fun LazyListScope.settingsDebugItems(
             style = MaterialTheme.typography.titleSmall,
             color = NextUpThemeTokens.colors.textMuted
         )
+    }
+
+    item {
+        Card(modifier = Modifier.fillMaxWidth()) {
+            ListItem(
+                headlineContent = { Text("데이터 추출") },
+                supportingContent = {
+                    Text("Room DB, telemetry 파일, 업로드 캐시를 ZIP으로 공유")
+                },
+                trailingContent = {
+                    ThrottleButton(
+                        onClick = onExportDebugData,
+                        enabled = !isExportingDebugData,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.FileDownload,
+                            contentDescription = null,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (isExportingDebugData) "생성 중" else "추출")
+                    }
+                }
+            )
+        }
     }
 
     item {

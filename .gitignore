@@ -39,3 +39,5 @@ out/
 !app/schemas/**
 
 *.json
+
+backup.*
