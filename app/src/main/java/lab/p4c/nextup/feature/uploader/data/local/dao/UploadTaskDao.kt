@@ -82,7 +82,28 @@ interface UploadTaskDao {
         failed: UploadStatus = UploadStatus.FAILED
     ): Int
 
-    /** 성공 후 태스크 정리 */
+    /** Recover stale RUNNING tasks before draining. */
+    @Query(
+        """
+        UPDATE upload_task
+        SET status = :failed,
+            updatedAtMs = :nowMs,
+            attempt = attempt + 1,
+            nextAttemptAtMs = :nowMs,
+            lastError = :error
+        WHERE status = :running
+          AND updatedAtMs < :beforeMs
+    """
+    )
+    suspend fun markStaleRunningAsFailed(
+        beforeMs: Long,
+        nowMs: Long,
+        error: String?,
+        running: UploadStatus = UploadStatus.RUNNING,
+        failed: UploadStatus = UploadStatus.FAILED
+    ): Int
+
+    /** Success cleanup. */
     @Query(
         """
         DELETE FROM upload_task

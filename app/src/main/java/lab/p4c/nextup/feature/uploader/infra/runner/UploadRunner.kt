@@ -29,6 +29,13 @@ class UploadRunner @Inject constructor(
      */
     suspend fun drain(maxItems: Int = 20) = runMutex.withLock {
         withContext(Dispatchers.IO) {
+            val recovered = queue.recoverStaleRunning(
+                beforeMs = System.currentTimeMillis() - STALE_RUNNING_TIMEOUT_MS
+            )
+            if (recovered > 0) {
+                Log.d("UploadRunner", "recovered stale RUNNING tasks count=$recovered")
+            }
+
             var processed = 0
             while (processed < maxItems) {
                 val task = queue.popNextRunnable() ?: break
@@ -89,5 +96,9 @@ class UploadRunner @Inject constructor(
             )
             false
         }
+    }
+
+    companion object {
+        private const val STALE_RUNNING_TIMEOUT_MS = 30 * 60 * 1000L
     }
 }

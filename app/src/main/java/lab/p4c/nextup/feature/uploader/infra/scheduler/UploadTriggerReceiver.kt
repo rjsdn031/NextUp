@@ -41,6 +41,7 @@ class UploadTriggerReceiver : BroadcastReceiver() {
             } catch (t: Throwable) {
                 Log.e(TAG, "drain failed", t)
             } finally {
+                UploadAlarmScheduler.scheduleNext3AM(context.applicationContext)
                 pendingResult.finish()
             }
         }

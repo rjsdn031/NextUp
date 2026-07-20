@@ -96,6 +96,14 @@ class UploadQueueRepository @Inject constructor(
         dao.deleteSuccessBefore(beforeMs = cutoffMs)
     }
 
+    suspend fun recoverStaleRunning(beforeMs: Long): Int = withContext(Dispatchers.IO) {
+        dao.markStaleRunningAsFailed(
+            beforeMs = beforeMs,
+            nowMs = System.currentTimeMillis(),
+            error = "Recovered stale RUNNING task"
+        )
+    }
+
     /**
      * 1m, 5m, 15m, 30m, 1h, 3h, 6h cap
      */
