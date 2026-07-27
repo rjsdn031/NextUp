@@ -18,8 +18,8 @@ android {
         applicationId = "lab.p4c.nextup"
         minSdk = 30
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.0.7d2"
+        versionCode = 12
+        versionName = "1.0.8"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
