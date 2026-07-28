@@ -47,6 +47,33 @@ class UploadQueueRepository @Inject constructor(
         dao.insert(entity)
     }
 
+    suspend fun enqueueUsage(
+        dateKey: String,
+        localRef: String,
+        runAtMs: Long = System.currentTimeMillis(),
+        priority: Int = 0
+    ): Long = withContext(Dispatchers.IO) {
+        val inserted = enqueue(
+            type = UploadType.USAGE,
+            dateKey = dateKey,
+            localRef = localRef,
+            runAtMs = runAtMs,
+            priority = priority
+        )
+
+        if (inserted != -1L) return@withContext inserted
+
+        val now = System.currentTimeMillis()
+        dao.replaceUploadWindow(
+            type = UploadType.USAGE.name,
+            dateKey = dateKey,
+            localRef = localRef,
+            nextAttemptAtMs = runAtMs,
+            priority = priority,
+            nowMs = now
+        ).toLong()
+    }
+
     /**
      * 실행 가능한 다음 작업 하나를 "RUNNING"으로 잡는다.
      * - Dao의 @Transaction popNextRunnable()을 사용해야 동시성 안전

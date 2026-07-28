@@ -71,8 +71,7 @@ class UsageDailyPersistReceiver : BroadcastReceiver() {
                 )
                 val localRef = "$startMs,$endMs"
 
-                uploadQueueRepository.enqueue(
-                    type = lab.p4c.nextup.core.domain.upload.UploadType.USAGE,
+                uploadQueueRepository.enqueueUsage(
                     dateKey = targetDateKey,
                     localRef = localRef,
                     runAtMs = System.currentTimeMillis(),

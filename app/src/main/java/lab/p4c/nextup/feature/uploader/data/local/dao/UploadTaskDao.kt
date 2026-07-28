@@ -15,6 +15,33 @@ interface UploadTaskDao {
 
     @Query(
         """
+        UPDATE upload_task
+        SET status = :pending,
+            localRef = :localRef,
+            nextAttemptAtMs = :nextAttemptAtMs,
+            priority = :priority,
+            attempt = 0,
+            updatedAtMs = :nowMs,
+            lastError = NULL,
+            remotePath = NULL
+        WHERE type = :type
+          AND dateKey = :dateKey
+          AND status != :running
+        """
+    )
+    suspend fun replaceUploadWindow(
+        type: String,
+        dateKey: String,
+        localRef: String?,
+        nextAttemptAtMs: Long,
+        priority: Int,
+        nowMs: Long,
+        pending: UploadStatus = UploadStatus.PENDING,
+        running: UploadStatus = UploadStatus.RUNNING
+    ): Int
+
+    @Query(
+        """
         SELECT * FROM upload_task
         WHERE (status = :pending OR status = :failed)
           AND nextAttemptAtMs <= :nowMs
