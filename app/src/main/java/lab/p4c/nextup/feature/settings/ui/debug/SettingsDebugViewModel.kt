@@ -15,7 +15,9 @@ import kotlinx.coroutines.launch
 import lab.p4c.nextup.core.domain.survey.usecase.DebugClearTodaySurvey
 import lab.p4c.nextup.core.domain.survey.usecase.DebugScheduleSurveyReminder
 import lab.p4c.nextup.feature.settings.infra.DebugDataExporter
+import lab.p4c.nextup.feature.telemetry.infra.persist.TelemetryDailyEnqueueScheduler
 import lab.p4c.nextup.feature.uploader.infra.scheduler.UploadAlarmScheduler
+import lab.p4c.nextup.feature.usage.infra.persist.UsageDailyPersistScheduler
 
 @HiltViewModel
 class SettingsDebugViewModel @Inject constructor(
@@ -60,6 +62,16 @@ class SettingsDebugViewModel @Inject constructor(
 
         UploadAlarmScheduler.scheduleInSecondsForDebug(context, seconds)
         _events.tryEmit(SettingsDebugUiEvent.Toast("업로드 테스트 트리거 ${seconds}초 예약"))
+    }
+
+    fun triggerUsageUploadInSeconds(context: Context, seconds: Long) {
+        UsageDailyPersistScheduler.scheduleInSecondsForDebug(context, seconds)
+        _events.tryEmit(SettingsDebugUiEvent.Toast("usage 수집 및 업로드 ${seconds}초 예약"))
+    }
+
+    fun triggerTelemetryUploadInSeconds(context: Context, seconds: Long) {
+        TelemetryDailyEnqueueScheduler.scheduleInSecondsForDebug(context, seconds)
+        _events.tryEmit(SettingsDebugUiEvent.Toast("telemetry 업로드 ${seconds}초 예약"))
     }
 
     fun exportDebugData() = viewModelScope.launch {

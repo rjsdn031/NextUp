@@ -67,6 +67,37 @@ object TelemetryDailyEnqueueScheduler {
         am.cancel(pi)
     }
 
+    fun scheduleInSecondsForDebug(context: Context, seconds: Long) {
+        val appCtx = context.applicationContext
+        val am = appCtx.getSystemService(AlarmManager::class.java)
+
+        val triggerAtMillis = System.currentTimeMillis() + seconds * 1000L
+
+        val intent = Intent(appCtx, TelemetryDailyEnqueueReceiver::class.java)
+            .setAction(ACTION_ENQUEUE_TELEMETRY)
+            .putExtra(EXTRA_END_MS, triggerAtMillis)
+
+        val pi = PendingIntent.getBroadcast(
+            appCtx,
+            REQ_CODE,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (!am.canScheduleExactAlarms()) {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pi)
+                return
+            }
+        }
+
+        am.setExactAndAllowWhileIdle(
+            AlarmManager.RTC_WAKEUP,
+            triggerAtMillis,
+            pi
+        )
+    }
+
     private fun next3AMMillis(zone: ZoneId = ZoneId.systemDefault()): Long {
         val now = ZonedDateTime.now(zone)
         val next = if (now.hour < 3) {

@@ -12,7 +12,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.time.Duration
 import lab.p4c.nextup.core.domain.system.dateKeyFromUtcEpochMillis
-import lab.p4c.nextup.core.domain.upload.UploadType
 import lab.p4c.nextup.feature.uploader.data.repository.UploadQueueRepository
 import lab.p4c.nextup.feature.uploader.infra.scheduler.UploadTriggerReceiver
 
@@ -41,10 +40,8 @@ class TelemetryDailyEnqueueReceiver : BroadcastReceiver() {
                     endMs - Duration.ofHours(3).toMillis()
                 )
 
-                uploadQueueRepository.enqueue(
-                    type = UploadType.TELEMETRY,
+                uploadQueueRepository.enqueueTelemetry(
                     dateKey = targetDateKey,
-                    localRef = null,
                     runAtMs = System.currentTimeMillis(),
                     priority = 10
                 )

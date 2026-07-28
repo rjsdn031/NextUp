@@ -278,6 +278,8 @@ fun AlarmSettingsScreen(navController: NavController) {
                     onClearTodaySurvey = { debugVm.clearTodaySurvey() },
                     onTestSurveyReminder = { debugVm.scheduleSurveyReminderInTenSec() },
                     onTestUploader = { debugVm.triggerUploaderInSeconds(ctx, 10) },
+                    onTestUsageUpload = { debugVm.triggerUsageUploadInSeconds(ctx, 10) },
+                    onTestTelemetryUpload = { debugVm.triggerTelemetryUploadInSeconds(ctx, 10) },
                     isExportingDebugData = isExportingDebugData,
                     onExportDebugData = { debugVm.exportDebugData() },
                 )
@@ -308,6 +310,8 @@ private fun LazyListScope.settingsDebugItems(
     onClearTodaySurvey: () -> Unit,
     onTestSurveyReminder: () -> Unit,
     onTestUploader: () -> Unit,
+    onTestUsageUpload: () -> Unit,
+    onTestTelemetryUpload: () -> Unit,
     isExportingDebugData: Boolean,
     onExportDebugData: () -> Unit,
 ) {
@@ -410,6 +414,30 @@ private fun LazyListScope.settingsDebugItems(
                 supportingContent = { Text("10초 뒤 업로더 알람 트리거 (Android 12+)") },
                 trailingContent = {
                     ThrottleButton(onClick = onTestUploader) { Text("실행") }
+                }
+            )
+        }
+    }
+
+    item {
+        Card(modifier = Modifier.fillMaxWidth()) {
+            ListItem(
+                headlineContent = { Text("usage 즉시 업로드") },
+                supportingContent = { Text("10초 뒤 usage 수집, 큐 등록, 업로드 트리거") },
+                trailingContent = {
+                    ThrottleButton(onClick = onTestUsageUpload) { Text("실행") }
+                }
+            )
+        }
+    }
+
+    item {
+        Card(modifier = Modifier.fillMaxWidth()) {
+            ListItem(
+                headlineContent = { Text("telemetry 즉시 업로드") },
+                supportingContent = { Text("10초 뒤 telemetry 큐 등록 및 업로드 트리거") },
+                trailingContent = {
+                    ThrottleButton(onClick = onTestTelemetryUpload) { Text("실행") }
                 }
             )
         }
