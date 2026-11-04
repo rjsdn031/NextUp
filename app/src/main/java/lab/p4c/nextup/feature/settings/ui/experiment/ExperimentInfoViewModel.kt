@@ -68,7 +68,7 @@ class ExperimentInfoViewModel @Inject constructor(
                 _info.value = info
                 _userId.value = uid
             }.onFailure { e ->
-                _uiState.update { it.copy(errorMessage = e.message ?: "저장에 실패했어요.") }
+                _uiState.update { it.copy(errorMessage = e.message ?: "Failed to save.") }
             }
 
             _uiState.update { it.copy(isSaving = false) }

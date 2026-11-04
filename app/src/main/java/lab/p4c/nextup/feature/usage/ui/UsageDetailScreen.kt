@@ -54,15 +54,15 @@ fun UsageDetailScreen(
     val x = NextUpThemeTokens.colors
 
     val zone = ZoneId.systemDefault()
-    val dateFmt = DateTimeFormatter.ofPattern("MM/dd HH:mm", Locale.KOREA)
-    val timeFmt = DateTimeFormatter.ofPattern("HH:mm", Locale.KOREA)
+    val dateFmt = DateTimeFormatter.ofPattern("MM/dd h:mm a", Locale.US)
+    val timeFmt = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
 
     fun formatDuration(millis: Long): String {
         val totalMinutes = millis / 60_000L
-        if (totalMinutes <= 0) return "< 1분"
+        if (totalMinutes <= 0) return "< 1 min"
         val hours = totalMinutes / 60
         val minutes = totalMinutes % 60
-        return if (hours > 0) "${hours}시간 ${minutes}분" else "${minutes}분"
+        return if (hours > 0) "$hours hr $minutes min" else "$minutes min"
     }
 
     Scaffold(
@@ -72,7 +72,7 @@ fun UsageDetailScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        "${appPackage.ifBlank { "앱" }} 사용 기록",
+                        "${appPackage.ifBlank { "App" }} usage history",
                         color = c.onBackground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -82,7 +82,7 @@ fun UsageDetailScreen(
                     ThrottleIconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "뒤로",
+                            contentDescription = "Back",
                             tint = c.onBackground
                         )
                     }
@@ -114,7 +114,7 @@ fun UsageDetailScreen(
                 )
 
                 sessions.isEmpty() -> Text(
-                    text = "사용 기록이 없습니다.",
+                    text = "No usage records.",
                     color = x.textMuted,
                     modifier = Modifier.align(Alignment.Center)
                 )
@@ -139,7 +139,7 @@ fun UsageDetailScreen(
                             },
                             supportingContent = {
                                 Text(
-                                    "사용 시간: ${formatDuration(s.durationMillis)}",
+                                    "Duration: ${formatDuration(s.durationMillis)}",
                                     color = x.textSecondary
                                 )
                             },

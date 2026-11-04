@@ -36,6 +36,7 @@ import lab.p4c.nextup.feature.blocking.infra.BlockGate
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 private const val SNOOZE_PREF = "alarm_snooze"
 const val ACTION_BLOCK_READY_ENDED = "ACTION_BLOCK_READY_ENDED"
@@ -43,7 +44,7 @@ private const val TRIGGERED_DEDUPE_WINDOW_MS = 2_000L
 private const val USER_LEAVE_EXIT_ARM_DELAY_MS = 500L
 
 private val timeFormatter =
-    DateTimeFormatter.ofPattern("HH:mm")
+    DateTimeFormatter.ofPattern("h:mm a", Locale.US)
 private fun instanceKey(id: Int) = "snooze_instance_$id"
 private fun usedKey(id: Int) = "snooze_used_$id"
 private fun triggeredLoggedAtKey(id: Int) = "triggered_logged_at_$id"
@@ -140,8 +141,8 @@ class AlarmRingingActivity : ComponentActivity() {
         registerScreenOffReceiver()
 
         setContent {
-            var title by remember { mutableStateOf("알람") }
-            var body by remember { mutableStateOf("일어날 시간입니다!") }
+            var title by remember { mutableStateOf("Alarm") }
+            var body by remember { mutableStateOf("Time to wake up!") }
 
             var snoozeInterval by remember { mutableIntStateOf(5) }
             var maxSnoozeCount by remember { mutableIntStateOf(3) }
@@ -155,7 +156,7 @@ class AlarmRingingActivity : ComponentActivity() {
                 alarm = loadedAlarm
                 currentAlarm = loadedAlarm
 
-                title = loadedAlarm.name.ifBlank { "알람" }
+                title = loadedAlarm.name.ifBlank { "Alarm" }
                 body = loadedAlarm.notificationBody
 
                 val effectiveSnoozeInterval = loadedAlarm.effectiveSnoozeInterval()
@@ -450,7 +451,7 @@ class AlarmRingingActivity : ComponentActivity() {
 
             Toast.makeText(
                 this,
-                "${currentSnoozeInterval}분 후 알람이 다시 울립니다 ($nextTime)",
+                "Alarm will ring again in $currentSnoozeInterval min ($nextTime)",
                 Toast.LENGTH_SHORT
             ).show()
 

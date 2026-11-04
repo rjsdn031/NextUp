@@ -45,7 +45,7 @@ fun AlarmAddTile(
                 Icon(imageVector = Icons.Filled.Add, contentDescription = "add", tint = c.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "알람 추가",
+                    text = "Add alarm",
                     style = t.bodyLarge,
                     color = c.onSurfaceVariant
                 )

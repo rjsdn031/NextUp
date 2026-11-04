@@ -27,7 +27,7 @@ data class AddAlarmUiState(
     val skipHolidays: Boolean = false,
 
     val alarmSoundEnabled: Boolean = true,
-    val ringtoneName: String = "기본 알람",
+    val ringtoneName: String = "Default alarm",
     val sound: AlarmSound = AlarmSound.Asset("test_sound"),
 
     val vibration: Boolean = true,
@@ -188,7 +188,7 @@ class AddAlarmViewModel @Inject constructor(
                 volume = fixed.volume.toDouble(),
                 fadeDuration = fixed.fadeSeconds,
                 name = fixed.label,
-                notificationBody = "기상 시간입니다.",
+                notificationBody = "Time to wake up",
                 loopAudio = fixed.loop,
                 vibration = fixed.vibration,
                 warningNotificationOnKill = true,
@@ -201,7 +201,7 @@ class AddAlarmViewModel @Inject constructor(
             upsert(alarm)
             _events.emit(AddAlarmEvent.Saved)
         } catch (e: Exception) {
-            val msg = "알람 저장 실패: ${e.message}"
+            val msg = "Failed to save alarm: ${e.message}"
             _ui.value = _ui.value.copy(errorMessage = msg)
             _events.emit(AddAlarmEvent.SaveFailed(msg))
         } finally {
@@ -232,7 +232,7 @@ class AddAlarmViewModel @Inject constructor(
             volume = s.volume.toDouble(),
             fadeDuration = s.fadeSeconds,
             name = s.label,
-            notificationBody = "기상 시간입니다.",
+            notificationBody = "Time to wake up",
             loopAudio = s.loop,
             vibration = s.vibration,
             warningNotificationOnKill = true,

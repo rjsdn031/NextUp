@@ -31,7 +31,7 @@ fun AlarmSoundPickerRoute(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("알람음 선택") }
+                title = { Text("Select Alarm Sound") }
             )
         }
     ) { innerPadding ->

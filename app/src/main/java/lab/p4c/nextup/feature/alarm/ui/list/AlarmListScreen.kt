@@ -31,6 +31,7 @@ import lab.p4c.nextup.feature.alarm.ui.components.AlarmHeader
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmTile
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmTopBar
 import lab.p4c.nextup.feature.alarm.ui.components.SurveyLinkSection
+import java.time.ZonedDateTime
 
 
 @Composable
@@ -42,8 +43,6 @@ fun AlarmListScreen(
     val now by vm.now.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
 
-    val c = MaterialTheme.colorScheme
-
     val alarms: List<Alarm> = alarmsState ?: emptyList()
 
     val surveyEnabled by vm.surveyEnabled.collectAsStateWithLifecycle()
@@ -52,13 +51,59 @@ fun AlarmListScreen(
         vm.refreshSurveyEnabled()
     }
 
+    val nextMessage = remember(alarms, now) {
+        val nextMillis = alarms.asSequence()
+            .filter { it.enabled }
+            .map { vm.computeNextMillis(it, now) }
+            .minOrNull()
+        nextMillis?.let { vm.formatNext(it) } ?: "No upcoming alarm"
+    }
+
+    AlarmListContent(
+        alarms = alarms,
+        now = now,
+        nextAlarmMessage = nextMessage,
+        surveyEnabled = surveyEnabled,
+        onSettings = { navController.navigate("settings") },
+        onSurvey = { navController.navigate("survey") },
+        onAdd = {
+            if (vm.canOpenAddAlarm()) {
+                navController.navigate("add")
+            } else {
+                Toast.makeText(ctx, "Exact alarm permission is required to add an alarm", Toast.LENGTH_SHORT).show()
+                navController.navigate("settings")
+            }
+        },
+        onEdit = { navController.navigate("edit/${it.id}") },
+        onToggle = { alarm, enabled -> vm.onToggle(alarm, enabled) },
+        onFixedToggle = {
+            Toast.makeText(ctx, "The required alarm cannot be turned off", Toast.LENGTH_SHORT).show()
+        }
+    )
+}
+
+@Composable
+fun AlarmListContent(
+    alarms: List<Alarm>,
+    now: ZonedDateTime,
+    nextAlarmMessage: String,
+    surveyEnabled: Boolean,
+    onSettings: () -> Unit,
+    onSurvey: () -> Unit,
+    onAdd: () -> Unit,
+    onEdit: (Alarm) -> Unit,
+    onToggle: (Alarm, Boolean) -> Unit,
+    onFixedToggle: () -> Unit,
+) {
+    val c = MaterialTheme.colorScheme
+
     Scaffold(
         containerColor = c.background,
         contentColor = c.onBackground,
-        topBar = { AlarmTopBar(onMenuClick = { navController.navigate("settings") }) },
+        topBar = { AlarmTopBar(onMenuClick = onSettings) },
         bottomBar = {
             SurveyLinkSection(
-                onClick = { navController.navigate("survey") },
+                onClick = onSurvey,
                 enabled = surveyEnabled
             )
         },
@@ -68,17 +113,7 @@ fun AlarmListScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            val nextMessage = remember(alarms, now) {
-                val nextMillis =
-                    alarms.asSequence()
-                        .filter { it.enabled }
-                        .map { vm.computeNextMillis(it, now) }
-                        .minOrNull()
-
-                nextMillis?.let { vm.formatNext(it) } ?: "설정된 다음 알람이 없습니다"
-            }
-
-            AlarmHeader(now = now, nextAlarmMessage = nextMessage)
+            AlarmHeader(now = now, nextAlarmMessage = nextAlarmMessage)
             LazyColumn(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -88,20 +123,7 @@ fun AlarmListScreen(
             ) {
                 if (alarms.isEmpty()) {
                     item(key = "add") {
-                        AlarmAddTile(
-                            onClick = {
-                                if (vm.canOpenAddAlarm()) {
-                                    navController.navigate("add")
-                                } else {
-                                    Toast.makeText(
-                                        ctx,
-                                        "알람 추가를 위해 ‘정확한 알람’ 권한이 필요합니다",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                    navController.navigate("settings")
-                                }
-                            }
-                        )
+                        AlarmAddTile(onClick = onAdd)
                     }
                 }
 
@@ -112,18 +134,15 @@ fun AlarmListScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickableThrottle { navController.navigate("edit/${alarm.id}") }
+                            .clickableThrottle { onEdit(alarm) }
                     ) {
                         AlarmTile(
                             time = timeText,
                             days = days,
                             enabled = alarm.enabled,
-                            onToggle = { checked -> vm.onToggle(alarm, checked) },
+                            onToggle = { checked -> onToggle(alarm, checked) },
                             fixed = (alarm.id == 1),
-                            onFixedToggle = {
-                                Toast.makeText(ctx, "필수 알람은 해제할 수 없습니다", Toast.LENGTH_SHORT)
-                                    .show()
-                            }
+                            onFixedToggle = onFixedToggle
                         )
                     }
                 }

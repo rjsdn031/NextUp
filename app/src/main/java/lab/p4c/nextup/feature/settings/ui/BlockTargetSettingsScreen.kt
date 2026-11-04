@@ -65,12 +65,12 @@ fun BlockTargetSettingsScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("차단할 앱 선택", style = t.titleMedium) },
+                title = { Text("Select blocked apps", style = t.titleMedium) },
                 navigationIcon = {
                     ThrottleIconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "뒤로"
+                            contentDescription = "Back"
                         )
                     }
                 }
@@ -87,7 +87,7 @@ fun BlockTargetSettingsScreen(
                     .fillMaxWidth()
                     .padding(20.dp)
             ) {
-                Text("저장하기")
+                Text("Save")
             }
         }
     ) { innerPadding ->
@@ -138,7 +138,7 @@ fun BlockTargetSettingsScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (ui.query.isBlank()) "표시할 앱이 없어요." else "검색 결과가 없어요.",
+                        text = if (ui.query.isBlank()) "No apps to show." else "No search results.",
                         color = NextUpThemeTokens.colors.textMuted,
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -179,11 +179,11 @@ private fun BlockTargetSearchBar(
         onValueChange = onQueryChange,
         modifier = modifier,
         singleLine = true,
-        placeholder = { Text("앱 이름 또는 패키지명 검색") },
+        placeholder = { Text("Search app name or package") },
         leadingIcon = {
             Icon(
                 imageVector = Icons.Filled.Search,
-                contentDescription = "검색"
+                contentDescription = "Search"
             )
         },
         trailingIcon = {
@@ -191,7 +191,7 @@ private fun BlockTargetSearchBar(
                 ThrottleIconButton(onClick = onClear) {
                     Icon(
                         imageVector = Icons.Filled.Close,
-                        contentDescription = "검색어 지우기"
+                        contentDescription = "Clear search"
                     )
                 }
             }

@@ -24,7 +24,7 @@ fun AlarmListMenu(
         onDismissRequest = onDismiss
     ) {
         DropdownMenuItem(
-            text = { Text("설정", style = t.bodyLarge, color = c.onSurface) },
+            text = { Text("Settings", style = t.bodyLarge, color = c.onSurface) },
             onClick = {
                 onDismiss()
                 onNavigateSettings()
@@ -33,7 +33,7 @@ fun AlarmListMenu(
         )
 
         DropdownMenuItem(
-            text = { Text("앱 사용 통계", style = t.bodyLarge, color = c.onSurface) },
+            text = { Text("App usage stats", style = t.bodyLarge, color = c.onSurface) },
             onClick = {
                 onDismiss()
                 onNavigateUsage()
@@ -42,7 +42,7 @@ fun AlarmListMenu(
         )
 
         DropdownMenuItem(
-            text = { Text("푸시알림 테스트", style = t.bodyLarge, color = c.onSurface) },
+            text = { Text("Test push notification", style = t.bodyLarge, color = c.onSurface) },
             onClick = {
                 onDismiss()
                 onTestSurveyReminder(now)
@@ -51,7 +51,7 @@ fun AlarmListMenu(
         )
 
         DropdownMenuItem(
-            text = { Text("사용량 업로드 테스트", style = t.bodyLarge, color = c.onSurface) },
+            text = { Text("Test usage upload", style = t.bodyLarge, color = c.onSurface) },
             onClick = {
                 onDismiss()
                 onTestFirebaseUploader()

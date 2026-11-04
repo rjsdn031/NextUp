@@ -40,7 +40,7 @@ class UsageDetailViewModel @Inject constructor(
                     it.copy(
                         isLoading = false,
                         sessions = emptyList(),
-                        error = "잘못된 접근입니다."
+                        error = "Invalid request."
                     )
                 }
                 return@launch
@@ -57,7 +57,7 @@ class UsageDetailViewModel @Inject constructor(
             }.onSuccess { list ->
                 _state.update { it.copy(isLoading = false, sessions = list) }
             }.onFailure { t ->
-                _state.update { it.copy(isLoading = false, error = t.message ?: "불러오기 실패") }
+                _state.update { it.copy(isLoading = false, error = t.message ?: "Failed to load") }
             }
         }
     }

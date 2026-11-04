@@ -52,7 +52,7 @@ fun OverlayActionButton(
                     contentColor = c.onPrimary
                 )
             ) {
-                Text("이용하기", style = t.titleMedium)
+                Text("Continue", style = t.titleMedium)
             }
         }
     }

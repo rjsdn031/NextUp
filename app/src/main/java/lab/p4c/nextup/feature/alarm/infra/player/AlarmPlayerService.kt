@@ -91,13 +91,13 @@ class AlarmPlayerService : Service() {
 
         ringingState.setRinging(true)
 
-        startForeground(id, buildNotification("알람", "일어날 시간입니다!", id))
+        startForeground(id, buildNotification("Alarm", "Time to wake up!", id))
 
         scope.launch {
             val alarm = withContext(Dispatchers.IO) { repo.getById(id) } ?: run { stopSelf(); return@launch }
 
             updateNotification(
-                title = alarm.name.ifBlank { "알람" },
+                title = alarm.name.ifBlank { "Alarm" },
                 body = alarm.notificationBody,
                 id = id
             )
@@ -286,7 +286,7 @@ class AlarmPlayerService : Service() {
         val ch = NotificationChannel(
             CHANNEL_ID, "Alarms", NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "알람 소리/진동 및 알림"
+            description = "Alarm sound, vibration, and notifications"
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
         nm.createNotificationChannel(ch)

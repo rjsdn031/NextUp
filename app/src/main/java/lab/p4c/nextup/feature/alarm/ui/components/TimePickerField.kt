@@ -156,7 +156,7 @@ fun AlarmTimePicker(
                 visibleCount = visibleCount,
                 weight = 2f,
                 labelFor = { idx ->
-                    if (use24h) String.format(Locale.KOREA, "%02d", idx)
+                    if (use24h) String.format(Locale.US, "%02d", idx)
                     else (idx + 1).toString()
                 },
                 onStep = { dir, idx ->
@@ -183,7 +183,7 @@ fun AlarmTimePicker(
                 itemHeight = itemHeight,
                 visibleCount = visibleCount,
                 weight = 2f,
-                labelFor = { idx -> String.format(Locale.KOREA, "%02d", idx) },
+                labelFor = { idx -> String.format(Locale.US, "%02d", idx) },
                 onStep = { dir, idx ->
                     applyMinuteIndexWithCarry(idx, dir)
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)

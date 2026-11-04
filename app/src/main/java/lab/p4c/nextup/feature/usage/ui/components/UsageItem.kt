@@ -41,7 +41,7 @@ fun UsageRowItem(
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    "총 사용 시간: ${formatDuration(row.totalMillis)}",
+                    "Total usage: ${formatDuration(row.totalMillis)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = c.onSurfaceVariant
                 )
@@ -55,5 +55,5 @@ private fun formatDuration(millis: Long): String {
     val totalSec = TimeUnit.MILLISECONDS.toSeconds(millis)
     val minutes = totalSec / 60
     val seconds = (totalSec % 60)
-    return "${minutes}분 ${seconds}초"
+    return "$minutes min $seconds sec"
 }

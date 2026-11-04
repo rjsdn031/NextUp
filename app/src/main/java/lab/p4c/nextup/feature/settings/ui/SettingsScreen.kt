@@ -108,7 +108,7 @@ fun AlarmSettingsScreen(navController: NavController) {
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
                     ctx.startActivity(
-                        Intent.createChooser(sendIntent, "데이터 추출 파일 공유")
+                        Intent.createChooser(sendIntent, "Share debug export file")
                     )
                 }
             }
@@ -118,10 +118,10 @@ fun AlarmSettingsScreen(navController: NavController) {
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("설정") },
+                title = { Text("Settings") },
                 navigationIcon = {
                     ThrottleIconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 actions = {
@@ -133,7 +133,7 @@ fun AlarmSettingsScreen(navController: NavController) {
                     ) {
                         Icon(
                             imageVector = Icons.Filled.AdminPanelSettings,
-                            contentDescription = "관리자 모드"
+                            contentDescription = "Admin mode"
                         )
                     }
                 }
@@ -149,7 +149,7 @@ fun AlarmSettingsScreen(navController: NavController) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     ListItem(
-                        headlineContent = { Text("실험 정보 입력") },
+                        headlineContent = { Text("Participant information") },
                         supportingContent = {
                             Text(settingsUi.experimentInfoEntry.supportingText)
                         },
@@ -174,70 +174,70 @@ fun AlarmSettingsScreen(navController: NavController) {
 
             item {
                 PermissionCard(
-                    title = "정확한 알람",
+                    title = "Exact alarm",
                     granted = exactGranted,
-                    grantedText = "허용됨",
-                    deniedText = "허용 필요 (Android 12+)",
+                    grantedText = "Allowed",
+                    deniedText = "Permission required (Android 12+)",
                     onClick = { ExactAlarmPermission.request(ctx) }
                 )
             }
 
             item {
                 PermissionCard(
-                    title = "오버레이 권한",
+                    title = "Overlay permission",
                     granted = overlayGranted,
-                    grantedText = "허용됨",
-                    deniedText = "앱 위에 그리기 필요",
+                    grantedText = "Allowed",
+                    deniedText = "Draw over apps permission required",
                     onClick = { OverlayPermission.request(ctx) }
                 )
             }
 
             item {
                 PermissionCard(
-                    title = "접근성 서비스",
+                    title = "Accessibility service",
                     granted = a11yEnabled,
-                    grantedText = "활성화됨",
-                    deniedText = "비활성화됨 (차단 기능 사용 시 필요)",
+                    grantedText = "Enabled",
+                    deniedText = "Disabled (required for app blocking)",
                     onClick = { AccessibilityPermission.openSettings(ctx) }
                 )
             }
 
             item {
                 PermissionCard(
-                    title = "사용량 접근",
+                    title = "Usage access",
                     granted = usageGranted,
-                    grantedText = "허용됨",
-                    deniedText = "앱 사용 감지를 위해 필요",
+                    grantedText = "Allowed",
+                    deniedText = "Required to detect app usage",
                     onClick = { UsageAccessPermission.request(ctx) }
                 )
             }
 
             item {
                 PermissionCard(
-                    title = "알림 허용",
+                    title = "Notifications",
                     granted = notifGranted,
-                    grantedText = "허용됨",
-                    deniedText = "알람 알림/풀스크린 표시 위해 권장",
+                    grantedText = "Allowed",
+                    deniedText = "Recommended for alarm notifications and full-screen alerts",
                     onClick = { NotificationPermission.openSettings(ctx) }
                 )
             }
 
             item {
                 PermissionCard(
-                    title = "배터리 최적화 제외",
+                    title = "Battery optimization",
                     granted = batteryIgnored,
-                    grantedText = "제외됨",
-                    deniedText = "절전 중 알람 지연 방지에 권장",
+                    grantedText = "Excluded",
+                    deniedText = "Recommended to prevent delayed alarms in power-saving mode",
                     onClick = { BatteryOptimizationPermission.openOptimizationSettings(ctx) }
                 )
             }
 
             item {
                 PermissionCard(
-                    title = "마이크 권한",
+                    title = "Microphone",
                     granted = micGranted,
-                    grantedText = "허용됨",
-                    deniedText = "음성 인식 해제 기능 사용 시 필요",
+                    grantedText = "Allowed",
+                    deniedText = "Required for voice unlock",
                     onClick = {
                         (ctx as? Activity)?.let {
                             if (!MicrophonePermission.isGranted(it)) {
@@ -259,13 +259,13 @@ fun AlarmSettingsScreen(navController: NavController) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     ListItem(
-                        headlineContent = { Text("차단할 앱 선택") },
-                        supportingContent = { Text("알람 해제 후 오버레이로 차단할 앱을 선택하세요") },
+                        headlineContent = { Text("Blocked apps") },
+                        supportingContent = { Text("Choose apps to block with the overlay after dismissing an alarm") },
                         trailingContent = {
                             ThrottleButton(
                                 onClick = { navController.navigate("blockTargets") }
                             ) {
-                                Text("설정")
+                                Text("Set")
                             }
                         }
                     )
@@ -296,9 +296,9 @@ fun AlarmSettingsScreen(navController: NavController) {
                 if (adminPasswordInput == ADMIN_MODE_PASSWORD) {
                     isAdminMode = true
                     showAdminDialog = false
-                    Toast.makeText(ctx, "관리자 모드 활성화", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(ctx, "Admin mode enabled", Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(ctx, "비밀번호가 올바르지 않습니다", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(ctx, "Incorrect password", Toast.LENGTH_SHORT).show()
                 }
             }
         )
@@ -317,7 +317,7 @@ private fun LazyListScope.settingsDebugItems(
 ) {
     item {
         Text(
-            text = "개발자",
+            text = "Developer",
             style = MaterialTheme.typography.titleSmall,
             color = NextUpThemeTokens.colors.textMuted
         )
@@ -326,9 +326,9 @@ private fun LazyListScope.settingsDebugItems(
     item {
         Card(modifier = Modifier.fillMaxWidth()) {
             ListItem(
-                headlineContent = { Text("데이터 추출") },
+                headlineContent = { Text("Export data") },
                 supportingContent = {
-                    Text("Room DB, telemetry 파일, 업로드 캐시를 ZIP으로 공유")
+                    Text("Share the Room DB, telemetry files, and upload cache as a ZIP")
                 },
                 trailingContent = {
                     ThrottleButton(
@@ -340,7 +340,7 @@ private fun LazyListScope.settingsDebugItems(
                             contentDescription = null,
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text(if (isExportingDebugData) "생성 중" else "추출")
+                        Text(if (isExportingDebugData) "Creating" else "Export")
                     }
                 }
             )
@@ -355,10 +355,10 @@ private fun LazyListScope.settingsDebugItems(
             shape = MaterialTheme.shapes.medium,
         ) {
             ListItem(
-                headlineContent = { Text("음성 인식 설정") },
+                headlineContent = { Text("Speech recognition settings") },
                 supportingContent = {
                     Text(
-                        text = "음성 인식 및 오프라인 언어 설정을 확인합니다",
+                        text = "Check speech recognition and offline language settings",
                         color = x.textSecondary
                     )
                 },
@@ -366,7 +366,7 @@ private fun LazyListScope.settingsDebugItems(
                     ThrottleButton(
                         onClick = { SpeechSettingsIntents.openSpeechRecognitionSettings(ctx) }
                     ) {
-                        Text("열기")
+                        Text("Open")
                     }
                 }
             )
@@ -376,8 +376,8 @@ private fun LazyListScope.settingsDebugItems(
     item {
         Card(modifier = Modifier.fillMaxWidth()) {
             ListItem(
-                headlineContent = { Text("사용량 통계 화면") },
-                supportingContent = { Text("usage 화면으로 이동") },
+                headlineContent = { Text("Usage stats screen") },
+                supportingContent = { Text("Open the usage screen") },
                 modifier = Modifier.clickableThrottle { onNavigateUsage() }
             )
         }
@@ -386,10 +386,10 @@ private fun LazyListScope.settingsDebugItems(
     item {
         Card(modifier = Modifier.fillMaxWidth()) {
             ListItem(
-                headlineContent = { Text("오늘 설문 데이터 삭제") },
-                supportingContent = { Text("Room에 저장된 오늘 설문 데이터를 제거") },
+                headlineContent = { Text("Clear today's survey data") },
+                supportingContent = { Text("Remove today's survey data stored in Room") },
                 trailingContent = {
-                    ThrottleButton(onClick = onClearTodaySurvey) { Text("삭제") }
+                    ThrottleButton(onClick = onClearTodaySurvey) { Text("Clear") }
                 }
             )
         }
@@ -398,10 +398,10 @@ private fun LazyListScope.settingsDebugItems(
     item {
         Card(modifier = Modifier.fillMaxWidth()) {
             ListItem(
-                headlineContent = { Text("설문 리마인더 테스트") },
-                supportingContent = { Text("10초 뒤 설문 리마인더 예약") },
+                headlineContent = { Text("Test survey reminder") },
+                supportingContent = { Text("Schedule a survey reminder in 10 seconds") },
                 trailingContent = {
-                    ThrottleButton(onClick = onTestSurveyReminder) { Text("예약") }
+                    ThrottleButton(onClick = onTestSurveyReminder) { Text("Schedule") }
                 }
             )
         }
@@ -410,10 +410,10 @@ private fun LazyListScope.settingsDebugItems(
     item {
         Card(modifier = Modifier.fillMaxWidth()) {
             ListItem(
-                headlineContent = { Text("업로더 테스트") },
-                supportingContent = { Text("10초 뒤 업로더 알람 트리거 (Android 12+)") },
+                headlineContent = { Text("Test uploader") },
+                supportingContent = { Text("Trigger the uploader alarm in 10 seconds (Android 12+)") },
                 trailingContent = {
-                    ThrottleButton(onClick = onTestUploader) { Text("실행") }
+                    ThrottleButton(onClick = onTestUploader) { Text("Run") }
                 }
             )
         }
@@ -422,10 +422,10 @@ private fun LazyListScope.settingsDebugItems(
     item {
         Card(modifier = Modifier.fillMaxWidth()) {
             ListItem(
-                headlineContent = { Text("usage 즉시 업로드") },
-                supportingContent = { Text("10초 뒤 usage 수집, 큐 등록, 업로드 트리거") },
+                headlineContent = { Text("Upload usage now") },
+                supportingContent = { Text("Collect usage, enqueue it, and trigger upload in 10 seconds") },
                 trailingContent = {
-                    ThrottleButton(onClick = onTestUsageUpload) { Text("실행") }
+                    ThrottleButton(onClick = onTestUsageUpload) { Text("Run") }
                 }
             )
         }
@@ -434,10 +434,10 @@ private fun LazyListScope.settingsDebugItems(
     item {
         Card(modifier = Modifier.fillMaxWidth()) {
             ListItem(
-                headlineContent = { Text("telemetry 즉시 업로드") },
-                supportingContent = { Text("10초 뒤 telemetry 큐 등록 및 업로드 트리거") },
+                headlineContent = { Text("Upload telemetry now") },
+                supportingContent = { Text("Enqueue telemetry and trigger upload in 10 seconds") },
                 trailingContent = {
-                    ThrottleButton(onClick = onTestTelemetryUpload) { Text("실행") }
+                    ThrottleButton(onClick = onTestTelemetryUpload) { Text("Run") }
                 }
             )
         }
@@ -478,7 +478,7 @@ private fun PermissionCard(
             trailingContent = {
                 if (!granted) {
                     ThrottleButton(onClick = onClick) {
-                        Text("설정")
+                        Text("Set")
                     }
                 }
             }
@@ -495,21 +495,21 @@ private fun AdminModePasswordDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("관리자 모드") },
+        title = { Text("Admin mode") },
         text = {
             OutlinedTextField(
                 value = password,
                 onValueChange = onPasswordChange,
                 singleLine = true,
-                label = { Text("비밀번호") },
+                label = { Text("Password") },
                 visualTransformation = PasswordVisualTransformation(),
             )
         },
         confirmButton = {
-            ThrottleButton(onClick = onConfirm) { Text("확인") }
+            ThrottleButton(onClick = onConfirm) { Text("OK") }
         },
         dismissButton = {
-            ThrottleOutlinedButton(onClick = onDismiss) { Text("취소") }
+            ThrottleOutlinedButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
 }

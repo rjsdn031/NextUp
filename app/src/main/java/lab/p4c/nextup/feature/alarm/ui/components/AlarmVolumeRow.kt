@@ -36,7 +36,7 @@ fun AlarmVolumeRow(
     ) {
         val pct = (volume.coerceIn(0f, 1f) * 100f).roundToInt()
         Text(
-            text = "볼륨 ${pct}%",
+            text = "Volume ${pct}%",
             style = t.bodyMedium,
             color = if (enabled) c.onSurface else c.onSurfaceVariant
         )

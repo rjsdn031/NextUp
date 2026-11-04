@@ -96,7 +96,7 @@ class BlockTargetSettingsViewModel @Inject constructor(
                         isLoading = false,
                         items = emptyList(),
                         visibleItems = emptyList(),
-                        errorMessage = "앱 목록을 불러오지 못했어요. (${e.javaClass.simpleName})"
+                        errorMessage = "Failed to load the app list. (${e.javaClass.simpleName})"
                     )
                 }
             }
@@ -147,7 +147,7 @@ class BlockTargetSettingsViewModel @Inject constructor(
                 _ui.update { it.copy(initialSelected = selected) }
             }.onFailure { e ->
                 _ui.update {
-                    it.copy(errorMessage = "저장에 실패했어요. (${e.javaClass.simpleName})")
+                    it.copy(errorMessage = "Failed to save. (${e.javaClass.simpleName})")
                 }
             }
         }

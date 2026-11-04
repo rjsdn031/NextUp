@@ -28,7 +28,11 @@ import androidx.compose.ui.unit.dp
 import lab.p4c.nextup.app.ui.components.ThrottleButton
 import lab.p4c.nextup.app.ui.components.ThrottleOutlinedButton
 import lab.p4c.nextup.app.ui.util.clickableThrottle
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+private val displayTimeFormatter = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
 
 /**
  * Time range survey component for self-reported sleep.
@@ -82,7 +86,7 @@ fun QuestionCardTimeRange(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             ReadOnlyTimeField(
-                label = "취침",
+                label = "Sleep",
                 value = startTime,
                 enabled = enabled,
                 onClick = { showStartPicker = true },
@@ -90,7 +94,7 @@ fun QuestionCardTimeRange(
             )
 
             ReadOnlyTimeField(
-                label = "기상",
+                label = "Wake",
                 value = endTime,
                 enabled = enabled,
                 onClick = { showEndPicker = true },
@@ -101,7 +105,7 @@ fun QuestionCardTimeRange(
 
     if (showStartPicker) {
         TimePickerDialogCompat(
-            title = "취침 시간",
+            title = "Sleep time",
             initialHour = startInit.first,
             initialMinute = startInit.second,
             onDismiss = { showStartPicker = false },
@@ -114,7 +118,7 @@ fun QuestionCardTimeRange(
 
     if (showEndPicker) {
         TimePickerDialogCompat(
-            title = "기상 시간",
+            title = "Wake time",
             initialHour = endInit.first,
             initialMinute = endInit.second,
             onDismiss = { showEndPicker = false },
@@ -150,12 +154,12 @@ private fun ReadOnlyTimeField(
 ) {
     Box(modifier = modifier) {
         OutlinedTextField(
-            value = value,
+            value = formatDisplayTime(value),
             onValueChange = { },
             enabled = enabled,
             readOnly = true,
             label = { Text(label) },
-            placeholder = { Text("HH:mm") },
+            placeholder = { Text("9:57 AM") },
             leadingIcon = { Icon(imageVector = Icons.Default.AccessTime, contentDescription = null) },
             singleLine = true,
             modifier = Modifier
@@ -203,12 +207,12 @@ private fun TimePickerDialogCompat(
         text = { TimePicker(state = state) },
         confirmButton = {
             ThrottleButton(onClick = { onConfirm(state.hour, state.minute) }) {
-                Text("확인")
+                Text("OK")
             }
         },
         dismissButton = {
             ThrottleOutlinedButton(onClick = onDismiss) {
-                Text("취소")
+                Text("Cancel")
             }
         }
     )
@@ -219,6 +223,11 @@ private fun TimePickerDialogCompat(
  */
 private fun formatHHmm(h: Int, m: Int): String =
     String.format(Locale.US, "%02d:%02d", h, m)
+
+private fun formatDisplayTime(value: String): String {
+    val (hour, minute) = parseHHmmOrNull(value) ?: return value
+    return LocalTime.of(hour, minute).format(displayTimeFormatter)
+}
 
 /**
  * Parses a "HH:mm" string into a (hour, minute) pair.

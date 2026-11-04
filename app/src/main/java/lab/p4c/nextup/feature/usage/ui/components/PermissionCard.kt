@@ -34,14 +34,14 @@ fun PermissionCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                "사용량 접근 권한 필요",
+                "Usage access required",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = scheme.onSurface
             )
 
             Text(
-                "앱 사용 시간을 보기 위해 '사용 데이터 접근' 권한이 필요합니다. 설정에서 허용해 주세요.",
+                "Usage data access is required to view app usage time. Please allow it in Settings.",
                 color = scheme.onSurface.copy(alpha = 0.8f)
             )
 
@@ -53,7 +53,7 @@ fun PermissionCard(
                         contentColor = scheme.onPrimary
                     )
                 ) {
-                    Text("설정 열기")
+                    Text("Open settings")
                 }
             }
         }

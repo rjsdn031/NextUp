@@ -34,6 +34,16 @@ import lab.p4c.nextup.feature.survey.ui.components.QuestionCardText
 import lab.p4c.nextup.feature.survey.ui.components.QuestionCardTimeRange
 import lab.p4c.nextup.feature.survey.ui.components.SurveyNavBar
 
+data class SurveyActions(
+    val onMissedYesterdayReason: (String) -> Unit,
+    val onSleepStartTime: (String) -> Unit,
+    val onSleepEndTime: (String) -> Unit,
+    val onSleepQualityScore: (Int) -> Unit,
+    val onProductivityScore: (Int) -> Unit,
+    val onGoalAchievement: (Int) -> Unit,
+    val onNextGoal: (String) -> Unit,
+)
+
 /**
  * Renders the content corresponding to the current [SurveyStep].
  *
@@ -60,12 +70,44 @@ fun SurveyScreen(
     onComplete: () -> Unit,
     onError: (List<SurveyValidationError>) -> Unit = {}
 ) {
+    SurveyContent(
+        step = vm.step,
+        form = vm.form,
+        needsMissedReason = vm.needsMissedReason,
+        showPrev = !vm.isFirstStep(),
+        primaryText = vm.primaryText(),
+        primaryEnabled = vm.primaryEnabled(),
+        onPrev = vm::goPrev,
+        onPrimary = { vm.onPrimary(onComplete, onError) },
+        actions = SurveyActions(
+            onMissedYesterdayReason = vm::onMissedYesterdayReason,
+            onSleepStartTime = vm::onSleepStartTime,
+            onSleepEndTime = vm::onSleepEndTime,
+            onSleepQualityScore = vm::onSleepQualityScore,
+            onProductivityScore = vm::onProductivityScore,
+            onGoalAchievement = vm::onGoalAchievement,
+            onNextGoal = vm::onNextGoal,
+        )
+    )
+}
+
+/** Shared rendering for the real survey and the offline screenshot gallery. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
+@Composable
+fun SurveyContent(
+    step: SurveyStep,
+    form: SurveyFormState,
+    needsMissedReason: Boolean,
+    showPrev: Boolean,
+    primaryText: String,
+    primaryEnabled: Boolean,
+    onPrev: () -> Unit,
+    onPrimary: () -> Unit,
+    actions: SurveyActions,
+) {
     val c = MaterialTheme.colorScheme
     val t = MaterialTheme.typography
 
-    val step = vm.step
-    val form = vm.form
-    val needsMissedReason = vm.needsMissedReason
     val focusManager = LocalFocusManager.current
 
     var prevStep by remember { mutableStateOf(step) }
@@ -79,7 +121,7 @@ fun SurveyScreen(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("오늘의 설문", style = t.titleLarge) },
+                title = { Text("Daily Survey", style = t.titleLarge) },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = c.background,
                     titleContentColor = c.onBackground
@@ -88,16 +130,16 @@ fun SurveyScreen(
         },
         bottomBar = {
             SurveyNavBar(
-                showPrev = !vm.isFirstStep(),
+                showPrev = showPrev,
                 onPrev = {
                     focusManager.clearFocus()
-                    vm.goPrev()
+                    onPrev()
                 },
-                primaryText = vm.primaryText(),
-                primaryEnabled = vm.primaryEnabled(),
+                primaryText = primaryText,
+                primaryEnabled = primaryEnabled,
                 onPrimary = {
                     focusManager.clearFocus()
-                    vm.onPrimary(onComplete, onError)
+                    onPrimary()
                 },
                 modifier = Modifier.imePadding()
             )
@@ -121,7 +163,7 @@ fun SurveyScreen(
                 step = s,
                 needsMissedReason = needsMissedReason,
                 form = form,
-                vm = vm
+                actions = actions
             )
         }
     }
@@ -144,65 +186,65 @@ fun SurveyScreen(
  * @param step Current survey step determined by the ViewModel.
  * @param needsMissedReason Whether the "missed yesterday reason" step is required.
  * @param form Current survey form state.
- * @param vm ViewModel providing update callbacks.
+ * @param actions Callbacks for changes to the form.
  */
 @Composable
 private fun SurveyStepContent(
     step: SurveyStep,
     needsMissedReason: Boolean,
     form: SurveyFormState,
-    vm: SurveyScreenViewModel,
+    actions: SurveyActions,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         when (step) {
             SurveyStep.MissedReason -> {
                 if (needsMissedReason) {
                     QuestionCardText(
-                        question = "어제 설문을 하지 못한 이유가 무엇인가요?",
+                        question = "Why were you unable to complete yesterday's survey?",
                         text = form.missedYesterdayReason,
-                        placeholder = "10자 이상 적어주세요",
+                        placeholder = "Please enter at least 10 characters",
                         enabled = true,
-                        onChange = vm::onMissedYesterdayReason
+                        onChange = actions.onMissedYesterdayReason
                     )
                 }
             }
 
             SurveyStep.SleepTime -> {
                 QuestionCardTimeRange(
-                    question = "어제 잠든 시간과 오늘 깬 시간을 입력해주세요.",
+                    question = "Enter when you fell asleep yesterday and woke up today.",
                     startTime = form.sleepStartTime,
                     endTime = form.sleepEndTime,
                     enabled = true,
-                    onStartChange = vm::onSleepStartTime,
-                    onEndChange = vm::onSleepEndTime
+                    onStartChange = actions.onSleepStartTime,
+                    onEndChange = actions.onSleepEndTime
                 )
             }
 
             SurveyStep.SleepQuality -> {
                 QuestionCard(
-                    question = "어젯밤 수면의 질은 어땠나요?",
-                    options = listOf("매우 나쁨", "나쁨", "보통", "좋음", "매우 좋음"),
+                    question = "How was your sleep quality last night?",
+                    options = listOf("Very poor", "Poor", "Average", "Good", "Very good"),
                     selected = form.sleepQualityScore,
-                    onSelect = vm::onSleepQualityScore,
+                    onSelect = actions.onSleepQualityScore,
                     enabled = true
                 )
             }
 
             SurveyStep.ProductivityScore -> {
                 QuestionCard(
-                    question = "오늘 생산적인 하루를 보냈다고 생각하나요?",
-                    options = listOf("매우 그렇지 않다", "그렇지 않다", "보통이다", "그렇다", "매우 그렇다"),
+                    question = "Do you think you had a productive day today?",
+                    options = listOf("Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"),
                     selected = form.productivityScore,
-                    onSelect = vm::onProductivityScore,
+                    onSelect = actions.onProductivityScore,
                     enabled = true
                 )
             }
 
 //            SurveyStep.ProductivityReason -> {
 //                QuestionCardText(
-//                    question = "그렇게 생각한 이유를 적어주세요.",
+//                    question = "Please explain why you think so.",
 //                    text = form.productivityReason,
-//                    placeholder = "10자 이상 적어주세요",
+//                    placeholder = "Please enter at least 10 characters",
 //                    enabled = true,
 //                    onChange = vm::onReason
 //                )
@@ -210,21 +252,21 @@ private fun SurveyStepContent(
 
             SurveyStep.GoalAchievement -> {
                 QuestionCard(
-                    question = "오늘 하고 싶었던 목표를 달성했나요?",
-                    options = listOf("매우 그렇지 않다", "그렇지 않다", "보통이다", "그렇다", "매우 그렇다"),
+                    question = "Did you achieve the goal you wanted to accomplish today?",
+                    options = listOf("Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"),
                     selected = form.goalAchievement,
-                    onSelect = vm::onGoalAchievement,
+                    onSelect = actions.onGoalAchievement,
                     enabled = true
                 )
             }
 
             SurveyStep.NextGoal -> {
                 QuestionCardText(
-                    question = "내일 이루고 싶은 목표가 무엇인가요?",
+                    question = "What goal do you want to accomplish tomorrow?",
                     text = form.nextGoal,
-                    placeholder = "간단히 적어주세요",
+                    placeholder = "Write a brief answer",
                     enabled = true,
-                    onChange = vm::onNextGoal
+                    onChange = actions.onNextGoal
                 )
             }
         }

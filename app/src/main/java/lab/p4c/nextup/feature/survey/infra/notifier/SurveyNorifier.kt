@@ -50,8 +50,8 @@ class SurveyNotifier(private val context: Context) {
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("데일리 설문을 작성해주세요")
-            .setContentText("3분이면 충분합니다.")
+            .setContentTitle("Please complete the daily survey")
+            .setContentText("It only takes 3 minutes.")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)

@@ -78,8 +78,8 @@ data class SettingsUiState(
  */
 data class ExperimentInfoEntryUiState(
     val isCompleted: Boolean = false,
-    val buttonText: String = "입력",
-    val supportingText: String = "실험자 이름, 나이, 성별을 입력하세요",
+    val buttonText: String = "Enter",
+    val supportingText: String = "Enter participant name, age, and gender",
 )
 
 private fun ExperimentInfo?.toExperimentInfoEntryUi(): ExperimentInfoEntryUiState {
@@ -89,8 +89,8 @@ private fun ExperimentInfo?.toExperimentInfoEntryUi(): ExperimentInfoEntryUiStat
     return if (isCompleted) {
         ExperimentInfoEntryUiState(
             isCompleted = true,
-            buttonText = "수정",
-            supportingText = "입력한 실험자 정보를 수정할 수 있습니다",
+            buttonText = "Edit",
+            supportingText = "You can edit the saved participant information",
         )
     } else {
         ExperimentInfoEntryUiState()

@@ -124,7 +124,7 @@ fun QuestionCard(
 fun QuestionCardText(
     question: String,
     text: String,
-    placeholder: String = "10자 이상 입력해주세요",
+    placeholder: String = "Please enter at least 10 characters",
     enabled: Boolean,
     onChange: (String) -> Unit,
     modifier: Modifier = Modifier,

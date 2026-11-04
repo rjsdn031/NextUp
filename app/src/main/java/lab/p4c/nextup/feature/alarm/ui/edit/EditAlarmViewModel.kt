@@ -82,14 +82,14 @@ class EditAlarmViewModel @Inject constructor(
         try {
             val a: Alarm? = repo.getById(alarmId)
             if (a == null) {
-                _ui.value = _ui.value.copy(errorMessage = "알람을 찾을 수 없습니다.", isBusy = false)
+                _ui.value = _ui.value.copy(errorMessage = "Alarm not found.", isBusy = false)
                 return@launch
             }
             _ui.value = mapDomainToUi(a).copy(loaded = true, isBusy = false)
             snapshot()
             recalcNextTrigger()
         } catch (e: Exception) {
-            _ui.value = _ui.value.copy(errorMessage = e.message ?: "로딩 실패", isBusy = false)
+            _ui.value = _ui.value.copy(errorMessage = e.message ?: "Failed to load", isBusy = false)
         }
     }
 
@@ -188,7 +188,7 @@ class EditAlarmViewModel @Inject constructor(
             baseline = snapshotValue(fixed.copy(id = id))
             onDone(true)
         } catch (e: Exception) {
-            _ui.value = _ui.value.copy(errorMessage = "알람 저장 실패: ${e.message}")
+            _ui.value = _ui.value.copy(errorMessage = "Failed to save alarm: ${e.message}")
             onDone(false)
         } finally {
             _ui.value = _ui.value.copy(isBusy = false)
@@ -202,7 +202,7 @@ class EditAlarmViewModel @Inject constructor(
             delete(id)
             onDone(true)
         } catch (e: Exception) {
-            _ui.value = _ui.value.copy(errorMessage = "알람 삭제 실패: ${e.message}")
+            _ui.value = _ui.value.copy(errorMessage = "Failed to delete alarm: ${e.message}")
             onDone(false)
         } finally {
             _ui.value = _ui.value.copy(isBusy = false)
@@ -278,7 +278,7 @@ class EditAlarmViewModel @Inject constructor(
         volume = s.volume.toDouble(),
         fadeDuration = s.fadeSeconds,
         name = s.label,
-        notificationBody = "기상 시간입니다.",
+        notificationBody = "Time to wake up",
         loopAudio = s.loop,
         vibration = s.vibration,
         warningNotificationOnKill = true,
@@ -294,12 +294,12 @@ class EditAlarmViewModel @Inject constructor(
                 defaultAppSounds.firstOrNull { it.sound == sound }?.title ?: sound.resName
             }
             is AlarmSound.System -> {
-                ringtoneTitle(sound.uri) ?: "시스템 알람음"
+                ringtoneTitle(sound.uri) ?: "System alarm sound"
             }
             is AlarmSound.Custom -> {
                 UriNameResolver.displayName(appContext, sound.uri.toUri())
                     ?: ringtoneTitle(sound.uri)
-                    ?: "사용자 파일"
+                    ?: "Custom file"
             }
         }
     }

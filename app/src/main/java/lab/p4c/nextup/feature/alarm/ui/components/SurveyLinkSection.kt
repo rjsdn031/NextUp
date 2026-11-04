@@ -35,7 +35,7 @@ fun SurveyLinkSection(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = if (enabled) "오늘의 설문 작성하기" else "오늘 설문 작성 완료",
+                    text = if (enabled) "Complete today's survey" else "Today's survey completed",
                     style = t.titleMedium,
                     color = contentColor
                 )

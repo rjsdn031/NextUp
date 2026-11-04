@@ -39,14 +39,13 @@ fun Set<DayOfWeek>.daysToIndices(): List<Int> =
         }
     }.sorted()
 
-/** Int (1=Mon..7=Sun) → String ("월".."일") */
 fun Int.indexToStr(): String = when (this) {
-    1 -> "월"
-    2 -> "화"
-    3 -> "수"
-    4 -> "목"
-    5 -> "금"
-    6 -> "토"
-    7 -> "일"
+    1 -> "Mon"
+    2 -> "Tue"
+    3 -> "Wed"
+    4 -> "Thu"
+    5 -> "Fri"
+    6 -> "Sat"
+    7 -> "Sun"
     else -> "?"
 }

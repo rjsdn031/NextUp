@@ -41,7 +41,7 @@ fun DismissSlider(onComplete: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         SlideToAct(
-            text = "밀어서 해제",
+            text = "Slide to dismiss",
             onComplete = onComplete
         )
     }
@@ -50,7 +50,7 @@ fun DismissSlider(onComplete: () -> Unit) {
 @Composable
 fun SlideToAct(
     modifier: Modifier = Modifier,
-    text: String = "밀어서 해제",
+    text: String = "Slide to dismiss",
     onComplete: () -> Unit,
     height: Dp = 60.dp,
     knobSize: Dp = 44.dp,

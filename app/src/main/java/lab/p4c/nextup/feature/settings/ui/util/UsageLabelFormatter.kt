@@ -10,21 +10,21 @@ object UsageLabelFormatter {
         val totalSeconds = TimeUnit.MILLISECONDS.toSeconds(usageMillis)
 
         if (totalSeconds <= 0L) {
-            return "${days}일 동안 사용 기록 없음"
+            return "No usage in $days days"
         }
 
         val minutes = totalSeconds / 60
         if (minutes <= 0L) {
-            return "${days}일 동안 1분 미만 사용"
+            return "Less than 1 min in $days days"
         }
 
         val hours = minutes / 60
         val remMinutes = minutes % 60
 
         return if (hours > 0L) {
-            "${days}일 동안 ${hours}시간 ${remMinutes}분 사용"
+            "$hours hr $remMinutes min in $days days"
         } else {
-            "${days}일 동안 ${minutes}분 사용"
+            "$minutes min in $days days"
         }
     }
 }

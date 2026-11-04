@@ -52,19 +52,19 @@ fun AlarmSnoozePickerScreen(
 
     val intervalOptions = remember {
         listOf(
-            IntervalOption(5, "5분"),
-            IntervalOption(10, "10분"),
-            IntervalOption(15, "15분"),
-            IntervalOption(30, "30분"),
+            IntervalOption(5, "5 min"),
+            IntervalOption(10, "10 min"),
+            IntervalOption(15, "15 min"),
+            IntervalOption(30, "30 min"),
         )
     }
     // “계속 반복”은 내부 값으로 크게 잡아도 되고(Int.MAX_VALUE),
     // 도메인에서 이미 의미가 정해져 있으면 그 값에 맞춰주면 됨.
     val countOptions = remember {
         listOf(
-            CountOption(3, "3회"),
-            CountOption(5, "5회"),
-            CountOption(Int.MAX_VALUE, "계속 반복"),
+            CountOption(3, "3 times"),
+            CountOption(5, "5 times"),
+            CountOption(Int.MAX_VALUE, "Repeat indefinitely"),
         )
     }
 
@@ -77,7 +77,7 @@ fun AlarmSnoozePickerScreen(
         contentColor = c.onBackground,
         topBar = {
             TopAppBar(
-                title = { Text("다시 울림") },
+                title = { Text("Snooze") },
                 navigationIcon = {
                     androidx.compose.material3.IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "back")
@@ -106,12 +106,12 @@ fun AlarmSnoozePickerScreen(
                     ThrottleOutlinedButton(
                         modifier = Modifier.weight(1f),
                         onClick = onBack
-                    ) { Text("취소") }
+                    ) { Text("Cancel") }
 
                     ThrottleButton(
                         modifier = Modifier.weight(1f),
                         onClick = { onApply(enabled, interval, maxCount) }
-                    ) { Text("적용") }
+                    ) { Text("Apply") }
                 }
             }
         }
@@ -138,7 +138,7 @@ fun AlarmSnoozePickerScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "사용 중",
+                            text = "Enabled",
                             style = t.titleMedium,
                             modifier = Modifier.weight(1f)
                         )
@@ -152,7 +152,7 @@ fun AlarmSnoozePickerScreen(
 
             item {
                 Text(
-                    text = "간격",
+                    text = "Interval",
                     style = t.labelLarge,
                     color = c.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
@@ -185,7 +185,7 @@ fun AlarmSnoozePickerScreen(
 
             item {
                 Text(
-                    text = "반복",
+                    text = "Repeat",
                     style = t.labelLarge,
                     color = c.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)

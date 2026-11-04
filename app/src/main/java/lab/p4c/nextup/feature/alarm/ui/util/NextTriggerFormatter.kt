@@ -11,7 +11,7 @@ object NextTriggerFormatter {
     fun formatKor(
         triggerAtUtcMillis: Long,
         now: ZonedDateTime,
-        locale: Locale = Locale.KOREA
+        locale: Locale = Locale.US
     ): String {
         val zone = now.zone
         val trigger = Instant.ofEpochMilli(triggerAtUtcMillis).atZone(zone)
@@ -22,19 +22,19 @@ object NextTriggerFormatter {
         ).toDays()
 
         val datePart = when (dayDiff) {
-            0L -> "오늘"
-            1L -> "내일"
-            else -> trigger.format(DateTimeFormatter.ofPattern("M월 d일 (E)", locale))
+            0L -> "Today"
+            1L -> "Tomorrow"
+            else -> trigger.format(DateTimeFormatter.ofPattern("MMM d (EEE)", locale))
         }
 
-        val timePart = "%02d:%02d".format(trigger.hour, trigger.minute)
+        val timePart = trigger.format(DateTimeFormatter.ofPattern("h:mm a", locale))
 
         val diff = Duration.between(now, trigger)
         val hours = diff.toHours()
         val minutes = diff.minusHours(hours).toMinutes()
         val remain = buildString {
-            if (hours > 0) append("${hours}시간 ")
-            append("${minutes}분 뒤")
+            if (hours > 0) append("$hours hr ")
+            append("$minutes min later")
         }
 
         return "$datePart $timePart ($remain)"
@@ -44,9 +44,9 @@ object NextTriggerFormatter {
         triggerAtUtcMillis: Long,
         now: ZonedDateTime,
         main: Boolean = false,
-        locale: Locale = Locale.KOREA
+        locale: Locale = Locale.US
     ): String {
-        if (!main) return formatKor(triggerAtUtcMillis, now)
+        if (!main) return formatKor(triggerAtUtcMillis, now, locale)
 
         val zone = now.zone
         val trigger = Instant.ofEpochMilli(triggerAtUtcMillis).atZone(zone)
@@ -60,29 +60,28 @@ object NextTriggerFormatter {
         val minutes = diff.minusHours(hours).toMinutes()
 
         val remainText = when {
-            hours == 0L && minutes == 0L -> "잠시 후"
-            hours == 0L -> "${minutes}분 후"
-            else -> "${hours}시간 ${minutes}분 후"
+            hours == 0L && minutes == 0L -> "Very soon"
+            hours == 0L -> "In $minutes min"
+            else -> "In $hours hr $minutes min"
         }
 
         val datePart = when {
-            dayDiff == 0L -> "" // 오늘은 datePart skip
-            dayDiff == 1L && diff.toHours() < 24 -> "" // 내일이어도 24시간 이하면 remain 표시
-            dayDiff == 1L -> "내일"
-            else -> "${dayDiff}일 후"
+            dayDiff == 0L -> ""
+            dayDiff == 1L && diff.toHours() < 24 -> ""
+            dayDiff == 1L -> "Tomorrow"
+            else -> "In $dayDiff days"
         }
 
         val text = datePart.ifEmpty { remainText }
 
-        return "$text\n알람이 울립니다"
+        return "$text\nuntil the alarm"
     }
 
     fun format(
         triggerAtUtcMillis: Long,
         now: ZonedDateTime,
-        locale: Locale = Locale.KOREA
+        locale: Locale = Locale.US
     ): String {
-        // TODO: Formatting in English
-        return ""
+        return formatKor(triggerAtUtcMillis, now, locale)
     }
 }

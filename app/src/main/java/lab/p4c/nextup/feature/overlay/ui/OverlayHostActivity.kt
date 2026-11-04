@@ -95,7 +95,7 @@ class OverlayHostActivity : ComponentActivity() {
         setContent {
             NextUpTheme {
                 BlockingOverlayView(
-                    title = "${target}를 계속 이용하려면\n아래 문장을 따라 말하세요",
+                    title = "To keep using $target,\nread the sentence below aloud",
                     onDismiss = {
                         BlockingOverlayController.stopSession()
                         finish()
@@ -220,7 +220,7 @@ class OverlayHostActivity : ComponentActivity() {
         BlockingOverlayController.updatePhase(UnlockPhase.Listening)
 
         val fallbackIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ko-KR")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
             putExtra(
                 RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM

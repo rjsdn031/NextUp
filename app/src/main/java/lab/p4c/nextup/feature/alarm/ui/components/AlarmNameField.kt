@@ -21,7 +21,7 @@ fun AlarmNameField(
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text("알람 이름", color = c.onSurfaceVariant, style = t.labelLarge) },
+        label = { Text("Alarm name", color = c.onSurfaceVariant, style = t.labelLarge) },
         singleLine = true,
         modifier = modifier.fillMaxWidth(),
         colors = TextFieldDefaults.colors(

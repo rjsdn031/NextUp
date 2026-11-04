@@ -13,7 +13,7 @@ class OverlayTargetRepositoryImpl @Inject constructor(
     private val store: OverlayTargetStore
 ) : OverlayTargetRepository {
 
-    private val defaultText = "실험에 성실하게 참여한다"
+    private val defaultText = "I will participate in the study sincerely"
 
     override suspend fun setActiveGoal(text: String, source: TargetSource) {
         // TODO: Persist source if prioritization/debugging is needed later.

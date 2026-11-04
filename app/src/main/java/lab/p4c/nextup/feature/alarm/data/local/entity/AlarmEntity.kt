@@ -22,7 +22,7 @@ data class AlarmEntity(
     val volume: Double = 1.0,
     val fadeDuration: Int = 0,
     val name: String = "",
-    val notificationBody: String = "기상 시간입니다.",
+    val notificationBody: String = "Time to wake up!",
     val loopAudio: Boolean = true,
     val vibration: Boolean = true,
     val warningNotificationOnKill: Boolean = true,

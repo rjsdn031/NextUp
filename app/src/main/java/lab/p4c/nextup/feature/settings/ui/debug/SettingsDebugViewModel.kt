@@ -37,7 +37,7 @@ class SettingsDebugViewModel @Inject constructor(
         val clearedDateKey = debugClearTodaySurvey(zone)
 
         _events.tryEmit(
-            SettingsDebugUiEvent.Toast("오늘 설문 데이터를 삭제했습니다: $clearedDateKey")
+            SettingsDebugUiEvent.Toast("Cleared today's survey data: $clearedDateKey")
         )
     }
 
@@ -50,28 +50,28 @@ class SettingsDebugViewModel @Inject constructor(
         )
 
         _events.tryEmit(
-            SettingsDebugUiEvent.Toast("테스트 알림 예약: $scheduledAt")
+            SettingsDebugUiEvent.Toast("Test notification scheduled: $scheduledAt")
         )
     }
 
     fun triggerUploaderInSeconds(context: Context, seconds: Long) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-            _events.tryEmit(SettingsDebugUiEvent.Toast("Android 12+에서만 지원"))
+            _events.tryEmit(SettingsDebugUiEvent.Toast("Supported only on Android 12+"))
             return
         }
 
         UploadAlarmScheduler.scheduleInSecondsForDebug(context, seconds)
-        _events.tryEmit(SettingsDebugUiEvent.Toast("업로드 테스트 트리거 ${seconds}초 예약"))
+        _events.tryEmit(SettingsDebugUiEvent.Toast("Upload test trigger scheduled in $seconds seconds"))
     }
 
     fun triggerUsageUploadInSeconds(context: Context, seconds: Long) {
         UsageDailyPersistScheduler.scheduleInSecondsForDebug(context, seconds)
-        _events.tryEmit(SettingsDebugUiEvent.Toast("usage 수집 및 업로드 ${seconds}초 예약"))
+        _events.tryEmit(SettingsDebugUiEvent.Toast("Usage collection and upload scheduled in $seconds seconds"))
     }
 
     fun triggerTelemetryUploadInSeconds(context: Context, seconds: Long) {
         TelemetryDailyEnqueueScheduler.scheduleInSecondsForDebug(context, seconds)
-        _events.tryEmit(SettingsDebugUiEvent.Toast("telemetry 업로드 ${seconds}초 예약"))
+        _events.tryEmit(SettingsDebugUiEvent.Toast("Telemetry upload scheduled in $seconds seconds"))
     }
 
     fun exportDebugData() = viewModelScope.launch {
@@ -88,13 +88,13 @@ class SettingsDebugViewModel @Inject constructor(
             )
             _events.emit(
                 SettingsDebugUiEvent.Toast(
-                    "데이터 추출 파일 생성 완료: ${export.fileName} (${export.sizeBytes / 1024}KB)"
+                    "Debug export created: ${export.fileName} (${export.sizeBytes / 1024}KB)"
                 )
             )
         } catch (t: Throwable) {
             _events.emit(
                 SettingsDebugUiEvent.Toast(
-                    "데이터 추출 실패: ${t.message ?: t::class.java.simpleName}"
+                    "Debug export failed: ${t.message ?: t::class.java.simpleName}"
                 )
             )
         } finally {

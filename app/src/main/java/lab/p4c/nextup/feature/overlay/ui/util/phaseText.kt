@@ -10,23 +10,23 @@ fun phaseText(
     errno: Int? = null,
 ): String {
     if (errno == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-        return "권한 오류: 설정에서 마이크 허용 필요"
+        return "Permission error: allow microphone access in Settings"
     }
 
     return when (phase) {
-        UnlockPhase.Idle -> "버튼을 눌러 말하기를 시작하세요"
-        UnlockPhase.Listening -> "듣는 중..."
-        UnlockPhase.Processing -> "처리 중..."
-        UnlockPhase.Matched -> "'이용하기'를 눌러 계속하세요"
-        UnlockPhase.Mismatch -> "일치하지 않아요. 다시 시도해 주세요."
-        UnlockPhase.Timeout -> "음성이 감지되지 않았어요"
-        UnlockPhase.Busy -> "음성 엔진 사용 중. 잠시 후 다시 시도"
-        UnlockPhase.PermissionErr -> "권한 오류: 설정에서 마이크 허용 필요"
+        UnlockPhase.Idle -> "Tap the button to start speaking"
+        UnlockPhase.Listening -> "Listening..."
+        UnlockPhase.Processing -> "Processing..."
+        UnlockPhase.Matched -> "Tap 'Continue' to proceed"
+        UnlockPhase.Mismatch -> "No match. Please try again."
+        UnlockPhase.Timeout -> "No speech detected"
+        UnlockPhase.Busy -> "Speech engine is busy. Try again shortly."
+        UnlockPhase.PermissionErr -> "Permission error: allow microphone access in Settings"
         UnlockPhase.ClientErr -> {
             if (errno != null) {
-                "음성 인식에 문제가 발생했어요($errno)"
+                "Speech recognition error ($errno)"
             } else {
-                "음성 인식에 문제가 발생했어요"
+                "Speech recognition error"
             }
         }
     }

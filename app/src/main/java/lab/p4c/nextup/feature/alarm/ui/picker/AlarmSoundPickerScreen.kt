@@ -47,7 +47,7 @@ import lab.p4c.nextup.feature.alarm.infra.player.AlarmPreviewPlayer
  *
  * Behavior:
  * - Selecting an item only updates UI selection state.
- * - The selection is applied only when the user presses the bottom "선택" button.
+ * - The selection is applied only when the user presses the bottom confirm button.
  *
  * @param systemSounds system alarm tones loaded from the device.
  * @param onSelect called when the user confirms selection via the bottom button.
@@ -74,7 +74,7 @@ fun AlarmSoundPickerScreen(
                 ctx.contentResolver.takePersistableUriPermission(uri, flags)
             }
 
-            val name = UriNameResolver.displayName(ctx, uri) ?: "사용자 파일"
+            val name = UriNameResolver.displayName(ctx, uri) ?: "Custom file"
             selected = SelectedSound(
                 sound = AlarmSound.Custom(uri.toString()),
                 title = name
@@ -111,7 +111,7 @@ fun AlarmSoundPickerScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Text("앱 기본 알람음", style = t.titleMedium, color = c.onSurface)
+                Text("App alarm sounds", style = t.titleMedium, color = c.onSurface)
             }
 
             items(
@@ -138,12 +138,12 @@ fun AlarmSoundPickerScreen(
 
             item {
                 Spacer(Modifier.height(20.dp))
-                Text("사용자 파일", style = t.titleMedium, color = c.onSurface)
+                Text("Custom file", style = t.titleMedium, color = c.onSurface)
             }
 
             item {
                 SoundRow(
-                    title = selected?.takeIf { it.sound is AlarmSound.Custom }?.title ?: "파일에서 선택",
+                    title = selected?.takeIf { it.sound is AlarmSound.Custom }?.title ?: "Choose from files",
                     selected = selected?.sound is AlarmSound.Custom,
                     onClick = { pickAudioLauncher.launch(arrayOf("audio/*")) },
                     leadingIcon = {
@@ -159,7 +159,7 @@ fun AlarmSoundPickerScreen(
 
             item {
                 Spacer(Modifier.height(20.dp))
-                Text("시스템 기본 알람음", style = t.titleMedium, color = c.onSurface)
+                Text("System alarm sounds", style = t.titleMedium, color = c.onSurface)
             }
 
             items(
@@ -248,7 +248,7 @@ private fun BottomConfirmBar(
             enabled = enabled,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("선택")
+            Text("Select")
         }
     }
 }

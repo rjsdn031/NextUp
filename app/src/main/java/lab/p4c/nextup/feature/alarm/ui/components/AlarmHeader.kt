@@ -37,7 +37,7 @@ fun AlarmHeader(
             Spacer(Modifier.weight(1f))
             Text(
                 text = nextAlarmMessage,
-                color = if (nextAlarmMessage.contains("없습니다"))
+                color = if (nextAlarmMessage.contains("No"))
                     c.onSurfaceVariant
                 else
                     c.onBackground,

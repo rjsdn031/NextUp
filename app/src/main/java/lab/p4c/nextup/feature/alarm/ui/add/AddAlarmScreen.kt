@@ -142,7 +142,7 @@ fun AddAlarmScreen(
                         ThrottleOutlinedButton(
                             modifier = Modifier.weight(1f),
                             onClick = { navController.popBackStack() }
-                        ) { Text("취소") }
+                        ) { Text("Cancel") }
                     }
 
                     ThrottleButton(
@@ -152,7 +152,7 @@ fun AddAlarmScreen(
                             vm.updateLabel(labelField.text)
                             vm.save()
                         }
-                    ) { Text("저장") }
+                    ) { Text("Save") }
                 }
             }
         }
@@ -180,7 +180,7 @@ fun AddAlarmScreen(
             ) {
                 item {
                     Text(
-                        text = ui.nextTriggerText ?: "다음 울림 시간이 계산됩니다.",
+                        text = ui.nextTriggerText ?: "Next alarm time will be calculated.",
                         style = t.bodySmall,
                         color = c.onSurfaceVariant
                     )
@@ -193,7 +193,7 @@ fun AddAlarmScreen(
                             if (ui.isFirstAlarm) {
                                 Toast.makeText(
                                     context,
-                                    "필수 알람은 요일을 변경할 수 없습니다",
+                                    "The required alarm repeat days cannot be changed",
                                     Toast.LENGTH_SHORT
                                 ).show()
                             } else {
@@ -206,8 +206,8 @@ fun AddAlarmScreen(
                 if (!ui.isFirstAlarm) {
                     item {
                         AlarmOptionRow(
-                            title = "공휴일엔 알람 끄기",
-                            subtitle = if (ui.skipHolidays) "사용" else "사용 안 함",
+                            title = "Skip on holidays",
+                            subtitle = if (ui.skipHolidays) "On" else "Off",
                             checked = ui.skipHolidays,
                             enabled = !ui.isBusy,
                             onCheckedChange = vm::toggleSkipHolidays
@@ -223,10 +223,10 @@ fun AddAlarmScreen(
                 }
 
                 item {
-                    val soundSummary = if (ui.alarmSoundEnabled) ui.ringtoneName else "사용 안 함"
+                    val soundSummary = if (ui.alarmSoundEnabled) ui.ringtoneName else "Off"
 
                     AlarmOptionRow(
-                        title = "알람음",
+                        title = "Alarm sound",
                         subtitle = soundSummary,
                         checked = ui.alarmSoundEnabled,
                         enabled = !ui.isBusy,
@@ -235,7 +235,7 @@ fun AddAlarmScreen(
                             if (!ok) {
                                 Toast.makeText(
                                     context,
-                                    "필수 알람은 알람음을 끌 수 없습니다",
+                                    "The required alarm sound cannot be turned off",
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -255,7 +255,7 @@ fun AddAlarmScreen(
                             if (!ok) {
                                 toastThrottler.show(
                                     context = context,
-                                    message = "필수 알람은 볼륨을 20% 미만으로 설정할 수 없습니다"
+                                    message = "The required alarm volume cannot be set below 20%"
                                 )
                             }
                         }
@@ -264,8 +264,8 @@ fun AddAlarmScreen(
 
                 item {
                     AlarmOptionRow(
-                        title = "진동",
-                        subtitle = if (ui.vibration) "사용" else "사용 안 함",
+                        title = "Vibration",
+                        subtitle = if (ui.vibration) "On" else "Off",
                         checked = ui.vibration,
                         enabled = !ui.isBusy,
                         onCheckedChange = { enabled ->
@@ -273,7 +273,7 @@ fun AddAlarmScreen(
                             if (!ok) {
                                 Toast.makeText(
                                     context,
-                                    "필수 알람은 진동을 끌 수 없습니다",
+                                    "The required alarm vibration cannot be turned off",
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -283,14 +283,14 @@ fun AddAlarmScreen(
 
                 item {
                     val maxCountLabel =
-                        if (ui.maxSnoozeCount == Int.MAX_VALUE) "계속 반복"
-                        else "최대 ${ui.maxSnoozeCount}회"
+                        if (ui.maxSnoozeCount == Int.MAX_VALUE) "Repeat indefinitely"
+                        else "Up to ${ui.maxSnoozeCount} times"
 
                     val snoozeSummary =
-                        if (ui.snoozeEnabled) "매 ${ui.snoozeInterval}분, $maxCountLabel" else "사용 안 함"
+                        if (ui.snoozeEnabled) "Every ${ui.snoozeInterval} min, $maxCountLabel" else "Off"
 
                     AlarmOptionRow(
-                        title = "다시 울림",
+                        title = "Snooze",
                         subtitle = snoozeSummary,
                         checked = ui.snoozeEnabled,
                         enabled = !ui.isBusy,
@@ -299,7 +299,7 @@ fun AddAlarmScreen(
                             if (!ok) {
                                 Toast.makeText(
                                     context,
-                                    "필수 알람은 다시 울림 설정을 해제할 수 없습니다",
+                                    "The required alarm snooze cannot be turned off",
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -308,7 +308,7 @@ fun AddAlarmScreen(
                             if (ui.isFirstAlarm) {
                                 Toast.makeText(
                                     context,
-                                    "필수 알람은 다시 울림 설정을 변경할 수 없습니다",
+                                    "The required alarm snooze settings cannot be changed",
                                     Toast.LENGTH_SHORT
                                 ).show()
                             } else if (ui.snoozeEnabled) {

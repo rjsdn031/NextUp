@@ -56,7 +56,12 @@ fun ExperimentInfoScreen(
         info?.let {
             name = it.name
             age = it.age.toString()
-            gender = it.gender
+            gender = when (it.gender) {
+                "\uB0A8\uC131" -> "Male"
+                "\uC5EC\uC131" -> "Female"
+                "\uAE30\uD0C0" -> "Other"
+                else -> it.gender
+            }
             isEditing = false
         } ?: run {
             isEditing = true
@@ -66,9 +71,9 @@ fun ExperimentInfoScreen(
     val canEdit = isEditing && !isBusy
 
     val primaryButtonText = when {
-        !hasSaved -> "저장"
-        isEditing -> "저장"
-        else -> "수정"
+        !hasSaved -> "Save"
+        isEditing -> "Save"
+        else -> "Edit"
     }
 
     val primaryButtonEnabled = when {
@@ -80,7 +85,7 @@ fun ExperimentInfoScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("실험 정보 입력") },
+                title = { Text("Participant Information") },
                 navigationIcon = {
                     ThrottleIconButton(onClick = { navController.popBackStack() }) {
                         Icon(
@@ -105,7 +110,7 @@ fun ExperimentInfoScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "참가자 ID",
+                        text = "Participant ID",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -121,7 +126,7 @@ fun ExperimentInfoScreen(
                 value = name,
                 onValueChange = { name = it },
                 enabled = canEdit,
-                label = { Text("이름") },
+                label = { Text("Name") },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -129,7 +134,7 @@ fun ExperimentInfoScreen(
                 value = age,
                 onValueChange = { age = it },
                 enabled = canEdit,
-                label = { Text("나이") },
+                label = { Text("Age") },
                 modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
             )
@@ -139,25 +144,25 @@ fun ExperimentInfoScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 GenderButton(
-                    text = "남성",
-                    selected = gender == "남성",
-                    onClick = { gender = "남성" },
+                    text = "Male",
+                    selected = gender == "Male",
+                    onClick = { gender = "Male" },
                     modifier = Modifier.weight(1f),
                     enabled = canEdit
                 )
 
                 GenderButton(
-                    text = "여성",
-                    selected = gender == "여성",
-                    onClick = { gender = "여성" },
+                    text = "Female",
+                    selected = gender == "Female",
+                    onClick = { gender = "Female" },
                     modifier = Modifier.weight(1f),
                     enabled = canEdit
                 )
 
                 GenderButton(
-                    text = "기타",
-                    selected = gender == "기타",
-                    onClick = { gender = "기타" },
+                    text = "Other",
+                    selected = gender == "Other",
+                    onClick = { gender = "Other" },
                     modifier = Modifier.weight(1f),
                     enabled = canEdit
                 )
@@ -181,7 +186,7 @@ fun ExperimentInfoScreen(
                 enabled = primaryButtonEnabled,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (isBusy) "저장 중..." else primaryButtonText)
+                Text(if (isBusy) "Saving..." else primaryButtonText)
             }
         }
     }

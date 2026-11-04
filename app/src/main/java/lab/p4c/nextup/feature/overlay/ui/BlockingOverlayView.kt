@@ -3,6 +3,8 @@ package lab.p4c.nextup.feature.overlay.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -36,7 +38,7 @@ fun BlockingOverlayView(
     val x = NextUpThemeTokens.colors
     val t = MaterialTheme.typography
 
-    var target by remember { mutableStateOf("문장을 불러오는 중…") }
+    var target by remember { mutableStateOf("Loading sentence...") }
     var phase by remember { mutableStateOf(UnlockPhase.Idle) }
     var partial by remember { mutableStateOf("") }
     var similarity by remember { mutableFloatStateOf(0f) }
@@ -73,44 +75,52 @@ fun BlockingOverlayView(
         )
     }
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .background(c.scrim.copy(alpha = 0.75f))
             .pointerInput(Unit) { }
             .padding(horizontal = 24.dp)
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .align(Alignment.Center)
-                .fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(vertical = 16.dp),
+            contentAlignment = Alignment.Center
         ) {
-            OverlayHeader()
-            Spacer(Modifier.height(24.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                OverlayHeader()
+                Spacer(Modifier.height(24.dp))
 
-            Text(
-                text = title,
-                style = t.titleMedium,
-                color = c.onBackground,
-                textAlign = TextAlign.Center
-            )
+                Text(
+                    text = title,
+                    style = t.titleMedium,
+                    color = c.onBackground,
+                    textAlign = TextAlign.Center
+                )
 
-            Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(16.dp))
 
-            OverlayMatchedText(
-                target = target,
-                partial = partial,
-                textColor = x.textMuted,
-                matchedColor = c.onBackground
-            )
+                OverlayMatchedText(
+                    target = target,
+                    partial = partial,
+                    textColor = x.textMuted,
+                    matchedColor = c.onBackground
+                )
 
-            Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(16.dp))
 
-            OverlayPhaseText(
-                phase = phase,
-                errno = errno,
-            )
+                OverlayPhaseText(
+                    phase = phase,
+                    errno = errno,
+                )
+            }
         }
 
         OverlayActionButton(
@@ -121,10 +131,9 @@ fun BlockingOverlayView(
             },
             onConfirm = onConfirm,
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 16.dp)
-                .offset(y = (-88).dp)
+                .align(Alignment.CenterHorizontally)
+                // Reserve space in the layout instead of overlapping the instructions.
+                .padding(top = 8.dp, bottom = 24.dp)
         )
     }
 }

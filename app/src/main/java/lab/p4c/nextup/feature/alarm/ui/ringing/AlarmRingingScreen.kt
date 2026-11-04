@@ -23,15 +23,17 @@ fun RingingScreen(
     showSnooze: Boolean,
     snoozeMinutes: Int,
     onDismiss: () -> Unit,
-    onSnooze: () -> Unit
+    onSnooze: () -> Unit,
+    fixedTime: LocalDateTime? = null,
 ) {
     val c = MaterialTheme.colorScheme
     val t = MaterialTheme.typography
     val x = NextUpThemeTokens.colors
 
-    var now by remember { mutableStateOf(LocalDateTime.now()) }
+    var now by remember(fixedTime) { mutableStateOf(fixedTime ?: LocalDateTime.now()) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(fixedTime) {
+        if (fixedTime != null) return@LaunchedEffect
         while (true) {
             now = LocalDateTime.now()
             val ms = System.currentTimeMillis()
@@ -41,10 +43,10 @@ fun RingingScreen(
     }
 
     val timeStr = remember(now) {
-        now.format(DateTimeFormatter.ofPattern("a h:mm", Locale.KOREA))
+        now.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))
     }
     val dateStr = remember(now) {
-        now.format(DateTimeFormatter.ofPattern("M월 d일 EEEE", Locale.KOREA))
+        now.format(DateTimeFormatter.ofPattern("MMMM d, EEEE", Locale.US))
     }
 
     Box(
@@ -112,7 +114,7 @@ fun RingingScreen(
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 40.dp)
             ) {
-                Text("${snoozeMinutes}분 후 다시 알림", style = t.titleMedium)
+                Text("Snooze for $snoozeMinutes min", style = t.titleMedium)
             }
         }
     }

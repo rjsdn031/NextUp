@@ -46,7 +46,7 @@ fun UsageStatsScreen(
         contentColor = c.onBackground,
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("앱별 총 사용 시간", color = c.onBackground) },
+                title = { Text("Total Usage by App", color = c.onBackground) },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = c.background,
                     titleContentColor = c.onBackground,
@@ -79,7 +79,7 @@ fun UsageStatsScreen(
                 )
 
                 ui.rows.isEmpty() -> Text(
-                    text = "앱 사용 기록이 없습니다.",
+                    text = "No app usage records.",
                     color = x.textMuted,
                     modifier = Modifier.align(Alignment.Center)
                 )

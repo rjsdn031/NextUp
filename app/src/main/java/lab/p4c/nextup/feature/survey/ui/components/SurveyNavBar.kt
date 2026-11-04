@@ -40,7 +40,7 @@ import lab.p4c.nextup.app.ui.components.ThrottleOutlinedButton
 fun SurveyNavBar(
     showPrev: Boolean,
     onPrev: () -> Unit,
-    primaryText: String,      // "다음" or "제출"
+    primaryText: String,
     primaryEnabled: Boolean,
     onPrimary: () -> Unit,
     modifier: Modifier = Modifier
@@ -59,7 +59,7 @@ fun SurveyNavBar(
                 ThrottleOutlinedButton(
                     onClick = onPrev,
                     modifier = Modifier.weight(1f)
-                ) { Text("이전") }
+                ) { Text("Previous") }
             }
 
             ThrottleButton(

@@ -46,7 +46,7 @@ class DefaultUsageStatsService @Inject constructor(
         endMs: Long
     ): UsageStatsService.Result = withContext(Dispatchers.IO) {
         if (!hasPermission()) {
-            return@withContext UsageStatsService.Result(emptyList(), emptyMap(), "권한 필요")
+            return@withContext UsageStatsService.Result(emptyList(), emptyMap(), "Permission required")
         }
 
         val usm = context.getSystemService(UsageStatsManager::class.java)

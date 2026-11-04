@@ -27,6 +27,21 @@ import lab.p4c.nextup.feature.alarm.ui.components.AlarmTimePicker
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmVolumeRow
 import lab.p4c.nextup.feature.alarm.ui.components.DaySelector
 
+data class EditAlarmActions(
+    val onBack: () -> Unit,
+    val onSave: (String) -> Unit,
+    val onDelete: () -> Unit,
+    val onTimeChange: (Int, Int) -> Unit,
+    val onDaysChange: (List<Int>) -> Unit,
+    val onSkipHolidaysChange: (Boolean) -> Boolean,
+    val onSoundEnabledChange: (Boolean) -> Boolean,
+    val onSoundPicker: () -> Unit,
+    val onVolumeChange: (Float) -> Boolean,
+    val onVibrationChange: (Boolean) -> Boolean,
+    val onSnoozeEnabledChange: (Boolean) -> Boolean,
+    val onSnoozePicker: () -> Unit,
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditAlarmScreen(
@@ -35,12 +50,6 @@ fun EditAlarmScreen(
     vm: EditAlarmViewModel = hiltViewModel()
 ) {
     val ui by vm.ui.collectAsState()
-
-    val c = MaterialTheme.colorScheme
-    val t = MaterialTheme.typography
-    val toastThrottler = remember { ToastThrottler(minIntervalMs = 1000L) }
-
-    val isMandatory = ui.id == 1
 
     LaunchedEffect(alarmId) { vm.load(alarmId) }
 
@@ -73,16 +82,6 @@ fun EditAlarmScreen(
             savedState?.remove<String>("selectedSoundValue")
             savedState?.remove<String>("selectedSoundTitle")
         }
-    }
-
-    val context = LocalContext.current
-
-    BackHandler(enabled = true) {
-        navController.popBackStack()
-    }
-
-    var labelField by remember(ui.label) {
-        mutableStateOf(TextFieldValue(ui.label))
     }
 
     val snoozeEnabledFlow = savedState?.getStateFlow<Boolean?>("selectedSnoozeEnabled", null)
@@ -120,6 +119,45 @@ fun EditAlarmScreen(
         }
     }
 
+    EditAlarmContent(
+        ui = ui,
+        actions = EditAlarmActions(
+            onBack = { navController.popBackStack() },
+            onSave = { label ->
+                vm.updateLabel(label)
+                vm.save { navController.popBackStack() }
+            },
+            onDelete = { vm.delete { navController.popBackStack() } },
+            onTimeChange = { h, m -> vm.updateTime(h, m) },
+            onDaysChange = { vm.updateDays(it) },
+            onSkipHolidaysChange = vm::toggleSkipHolidays,
+            onSoundEnabledChange = vm::toggleAlarmSound,
+            onSoundPicker = { navController.navigate("alarm/sound-picker") },
+            onVolumeChange = vm::updateVolume,
+            onVibrationChange = vm::toggleVibration,
+            onSnoozeEnabledChange = vm::toggleSnoozeEnabled,
+            onSnoozePicker = {
+                savedState?.set("snoozeInitialEnabled", true)
+                savedState?.set("snoozeInitialInterval", ui.snoozeInterval)
+                savedState?.set("snoozeInitialMaxCount", ui.maxSnoozeCount)
+                navController.navigate("alarm/snooze-picker")
+            }
+        )
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EditAlarmContent(ui: EditAlarmUiState, actions: EditAlarmActions) {
+    val c = MaterialTheme.colorScheme
+    val t = MaterialTheme.typography
+    val context = LocalContext.current
+    val toastThrottler = remember { ToastThrottler(minIntervalMs = 1000L) }
+    val isMandatory = ui.id == 1
+    var labelField by remember(ui.label) { mutableStateOf(TextFieldValue(ui.label)) }
+
+    BackHandler(enabled = true, onBack = actions.onBack)
+
     Scaffold(
         bottomBar = {
             Surface(
@@ -136,18 +174,17 @@ fun EditAlarmScreen(
                 ) {
                     ThrottleOutlinedButton(
                         modifier = Modifier.weight(1f),
-                        onClick = { navController.popBackStack() }
-                    ) { Text("취소") }
+                        onClick = actions.onBack
+                    ) { Text("Cancel") }
 
                     ThrottleButton(
                         modifier = Modifier.weight(1f),
                         enabled = ui.canSave && !ui.isBusy,
                         onClick = {
-                            vm.updateLabel(labelField.text)
-                            vm.save { navController.popBackStack() }
+                            actions.onSave(labelField.text)
                         }
                     ) {
-                        Text("저장")
+                        Text("Save")
                     }
                 }
             }
@@ -173,7 +210,7 @@ fun EditAlarmScreen(
             ) {
                 AlarmTimePicker(
                     hour = ui.hour,
-                    minute = ui.minute, onTimeChange = { h, m -> vm.updateTime(h, m) }
+                    minute = ui.minute, onTimeChange = actions.onTimeChange
                 )
 
                 LazyColumn(
@@ -185,7 +222,7 @@ fun EditAlarmScreen(
                 ) {
                     item {
                         Text(
-                            text = ui.nextTriggerText ?: "다음 울림 시간이 계산됩니다.",
+                            text = ui.nextTriggerText ?: "Next alarm time will be calculated.",
                             style = t.bodySmall,
                             color = c.onSurfaceVariant
                         )
@@ -198,11 +235,11 @@ fun EditAlarmScreen(
                                 if (isMandatory) {
                                     Toast.makeText(
                                         context,
-                                        "필수 알람은 요일을 변경할 수 없습니다",
+                                        "The required alarm repeat days cannot be changed",
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 } else {
-                                    vm.updateDays(days)
+                                    actions.onDaysChange(days)
                                 }
                             }
                         )
@@ -211,16 +248,16 @@ fun EditAlarmScreen(
                     if (!isMandatory) {
                         item {
                             AlarmOptionRow(
-                                title = "공휴일엔 알람 끄기",
-                                subtitle = if (ui.skipHolidays) "사용" else "사용 안 함",
+                                title = "Skip on holidays",
+                                subtitle = if (ui.skipHolidays) "On" else "Off",
                                 checked = ui.skipHolidays,
                                 enabled = !ui.isBusy,
                                 onCheckedChange = { checked ->
-                                    val ok = vm.toggleSkipHolidays(checked)
+                                    val ok = actions.onSkipHolidaysChange(checked)
                                     if (!ok) {
                                         Toast.makeText(
                                             context,
-                                            "필수 알람은 공휴일 설정을 변경할 수 없습니다",
+                                            "The required alarm holiday setting cannot be changed",
                                             Toast.LENGTH_SHORT
                                         ).show()
                                     }
@@ -238,24 +275,24 @@ fun EditAlarmScreen(
 
 
                     item {
-                        val soundSummary = if (ui.alarmSoundEnabled) ui.ringtoneName else "사용 안 함"
+                        val soundSummary = if (ui.alarmSoundEnabled) ui.ringtoneName else "Off"
 
                         AlarmOptionRow(
-                            title = "알람음",
+                            title = "Alarm sound",
                             subtitle = soundSummary,
                             checked = ui.alarmSoundEnabled,
                             onCheckedChange = { enabled ->
-                                val ok = vm.toggleAlarmSound(enabled)
+                                val ok = actions.onSoundEnabledChange(enabled)
                                 if (!ok) {
                                     Toast.makeText(
                                         context,
-                                        "필수 알람은 알람음을 끌 수 없습니다",
+                                        "The required alarm sound cannot be turned off",
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }
                             },
                             onClick = if (ui.alarmSoundEnabled) {
-                                { navController.navigate("alarm/sound-picker") }
+                                actions.onSoundPicker
                             } else null,
                             enabled = !ui.isBusy
                         )
@@ -266,11 +303,11 @@ fun EditAlarmScreen(
                             volume = ui.volume,
                             enabled = ui.alarmSoundEnabled && !ui.isBusy,
                             onValueChange = { v ->
-                                val ok = vm.updateVolume(v)
+                                val ok = actions.onVolumeChange(v)
                                 if (!ok) {
                                     toastThrottler.show(
                                         context = context,
-                                        message = "필수 알람은 볼륨을 20% 미만으로 설정할 수 없습니다"
+                                        message = "The required alarm volume cannot be set below 20%"
                                     )
                                 }
                             }
@@ -279,16 +316,16 @@ fun EditAlarmScreen(
 
                     item {
                         AlarmOptionRow(
-                            title = "진동",
-                            subtitle = if (ui.vibration) "사용" else "사용 안 함",
+                            title = "Vibration",
+                            subtitle = if (ui.vibration) "On" else "Off",
                             checked = ui.vibration,
                             enabled = !ui.isBusy,
                             onCheckedChange = { enabled ->
-                                val ok = vm.toggleVibration(enabled)
+                                val ok = actions.onVibrationChange(enabled)
                                 if (!ok) {
                                     Toast.makeText(
                                         context,
-                                        "필수 알람은 진동을 끌 수 없습니다",
+                                        "The required alarm vibration cannot be turned off",
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }
@@ -298,21 +335,21 @@ fun EditAlarmScreen(
 
                     item {
                         val maxCountLabel =
-                            if (ui.maxSnoozeCount == Int.MAX_VALUE) "계속 반복" else "최대 ${ui.maxSnoozeCount}회"
+                            if (ui.maxSnoozeCount == Int.MAX_VALUE) "Repeat indefinitely" else "Up to ${ui.maxSnoozeCount} times"
 
                         val snoozeSummary =
-                            if (ui.snoozeEnabled) "매 ${ui.snoozeInterval}분, $maxCountLabel" else "사용 안 함"
+                            if (ui.snoozeEnabled) "Every ${ui.snoozeInterval} min, $maxCountLabel" else "Off"
 
                         AlarmOptionRow(
-                            title = "다시 울림",
+                            title = "Snooze",
                             subtitle = snoozeSummary,
                             checked = ui.snoozeEnabled,
                             onCheckedChange = { enabled ->
-                                val ok = vm.toggleSnoozeEnabled(enabled)
+                                val ok = actions.onSnoozeEnabledChange(enabled)
                                 if (!ok) {
                                     Toast.makeText(
                                         context,
-                                        "필수 알람은 다시 울림 설정을 해제할 수 없습니다",
+                                        "The required alarm snooze cannot be turned off",
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }
@@ -321,14 +358,11 @@ fun EditAlarmScreen(
                                 if (isMandatory) {
                                     Toast.makeText(
                                         context,
-                                        "필수 알람은 다시 울림 설정을 변경할 수 없습니다",
+                                        "The required alarm snooze settings cannot be changed",
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 } else if (ui.snoozeEnabled) {
-                                    savedState?.set("snoozeInitialEnabled", true)
-                                    savedState?.set("snoozeInitialInterval", ui.snoozeInterval)
-                                    savedState?.set("snoozeInitialMaxCount", ui.maxSnoozeCount)
-                                    navController.navigate("alarm/snooze-picker")
+                                    actions.onSnoozePicker()
                                 }
                             },
                             enabled = !ui.isBusy
@@ -339,12 +373,12 @@ fun EditAlarmScreen(
                         item {
                             ListItem(
                                 headlineContent = {
-                                    Text("알람 삭제", color = c.error)
+                                    Text("Delete alarm", color = c.error)
                                 },
                                 leadingContent = {
                                     Icon(
                                         imageVector = Icons.Default.Delete,
-                                        contentDescription = "삭제",
+                                        contentDescription = "Delete",
                                         tint = c.error
                                     )
                                 },
@@ -352,7 +386,7 @@ fun EditAlarmScreen(
                                     .fillMaxWidth()
                                     .clickableThrottle(
                                         enabled = !ui.isBusy,
-                                        onClick = { vm.delete { navController.popBackStack() } }
+                                        onClick = actions.onDelete
                                     ),
                                 colors = ListItemDefaults.colors(
                                     containerColor = c.surface

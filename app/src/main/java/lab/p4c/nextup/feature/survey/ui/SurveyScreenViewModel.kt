@@ -244,7 +244,7 @@ class SurveyScreenViewModel @Inject constructor(
             needsNextGoal = needsNextGoal,
         ).isEmpty() && !isSubmitting
 
-    fun primaryText(): String = if (isLastStep()) "제출" else "다음"
+    fun primaryText(): String = if (isLastStep()) "Submit" else "Next"
 
     fun primaryEnabled(): Boolean =
         if (isLastStep()) canSubmit else canGoNextCurrent()
