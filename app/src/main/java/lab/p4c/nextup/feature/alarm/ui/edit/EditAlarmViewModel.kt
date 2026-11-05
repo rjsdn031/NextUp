@@ -156,9 +156,11 @@ class EditAlarmViewModel @Inject constructor(
 
         _ui.value = s.copy(isBusy = true)
         try {
-            val domain = mapUiToDomain(s)
+            val savedState = s.copy(enabled = true)
+            val domain = mapUiToDomain(savedState)
             upsert(domain)
-            baseline = snapshotValue(s)
+            _ui.value = _ui.value.copy(enabled = true)
+            baseline = snapshotValue(savedState)
             onDone(true)
         } catch (e: Exception) {
             _ui.value = _ui.value.copy(errorMessage = "알람 저장 실패: ${e.message}")
