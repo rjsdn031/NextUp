@@ -118,12 +118,7 @@ fun AlarmListScreen(
                             time = timeText,
                             days = days,
                             enabled = alarm.enabled,
-                            onToggle = { checked -> vm.onToggle(alarm, checked) },
-                            fixed = (alarm.id == 1),
-                            onFixedToggle = {
-                                Toast.makeText(ctx, "필수 알람은 해제할 수 없습니다", Toast.LENGTH_SHORT)
-                                    .show()
-                            }
+                            onToggle = { checked -> vm.onToggle(alarm, checked) }
                         )
                     }
                 }

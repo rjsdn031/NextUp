@@ -28,6 +28,7 @@ import java.time.ZoneId
 
 data class EditAlarmUiState(
     val id: Int? = null,
+    val enabled: Boolean = true,
     val loaded: Boolean = false,
     val isBusy: Boolean = false,
     val errorMessage: String? = null,
@@ -240,6 +241,7 @@ class EditAlarmViewModel @Inject constructor(
     /* mapper */
     private fun mapDomainToUi(a: Alarm) = EditAlarmUiState(
         id = a.id,
+        enabled = a.enabled,
         hour = a.hour,
         minute = a.minute,
         label = a.name,
@@ -269,7 +271,7 @@ class EditAlarmViewModel @Inject constructor(
         minute = s.minute,
         days = s.repeatDays.indicesToDays(),
         skipHolidays = s.skipHolidays,
-        enabled = true,
+        enabled = s.enabled,
 
         sound = s.sound,
 //        assetAudioPath = s.ringtonePath,

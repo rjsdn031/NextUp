@@ -18,8 +18,6 @@ fun AlarmTile(
     days: List<String>,
     enabled: Boolean,
     onToggle: ((Boolean) -> Unit)?,
-    fixed: Boolean = false,
-    onFixedToggle: (() -> Unit)? = null,
 ) {
     val c = MaterialTheme.colorScheme
     val t = MaterialTheme.typography
@@ -56,10 +54,6 @@ fun AlarmTile(
             Switch(
                 checked = enabled,
                 onCheckedChange = { next ->
-                    if (fixed) {
-                        onFixedToggle?.invoke()
-                        return@Switch
-                    }
                     onToggle?.invoke(next)
                 },
                 colors = SwitchDefaults.colors(

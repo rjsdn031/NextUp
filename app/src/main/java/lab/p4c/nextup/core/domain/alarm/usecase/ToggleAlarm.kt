@@ -7,20 +7,12 @@ import lab.p4c.nextup.core.domain.alarm.port.AlarmScheduler
 import lab.p4c.nextup.core.domain.alarm.service.NextTriggerCalculator
 import lab.p4c.nextup.core.domain.system.TimeProvider
 
-private const val MANDATORY_ALARM_ID = 1
-
 /**
  * Toggles enabled state of an alarm and updates its scheduled trigger accordingly.
- *
- * Policy:
- * - Certain alarms may not be disabled (currently identified by [MANDATORY_ALARM_ID]).
  *
  * Scheduling:
  * - When enabled is set to true, schedule the next trigger based on current time.
  * - When enabled is set to false, cancel any scheduled trigger.
- *
- * TODO(policy):
- * - Avoid hard-coding mandatory alarm identity by id. Consider explicit flag/config.
  */
 class ToggleAlarm @Inject constructor(
     private val repo: AlarmRepository,
@@ -29,9 +21,6 @@ class ToggleAlarm @Inject constructor(
     private val timeProvider: TimeProvider,
 ) {
     suspend operator fun invoke(id: Int, enabled: Boolean) {
-        // Mandatory alarm cannot be disabled; ignore the request.
-        if (id == MANDATORY_ALARM_ID && !enabled) return
-
         val updated = repo.setEnabledAndGet(id, enabled) ?: return
 
         // Always clear existing schedule first for consistency.
