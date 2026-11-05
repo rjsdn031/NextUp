@@ -104,11 +104,9 @@ class EditAlarmViewModel @Inject constructor(
         _ui.value = _ui.value.copy(label = s)
     }
 
-    fun updateDays(days: List<Int>): Boolean {
-        if (isMandatoryAlarm()) return false
+    fun updateDays(days: List<Int>) {
         _ui.value = _ui.value.copy(repeatDays = days)
         recalcNextTrigger()
-        return true
     }
 
 
@@ -119,15 +117,12 @@ class EditAlarmViewModel @Inject constructor(
         return true
     }
 
-    fun toggleAlarmSound(enabled: Boolean): Boolean {
-        if (isMandatoryAlarm() && !enabled) return false
-
+    fun toggleAlarmSound(enabled: Boolean) {
         val s = _ui.value
         _ui.value = s.copy(
             alarmSoundEnabled = enabled,
             isPreviewing = if (!enabled) false else s.isPreviewing
         )
-        return true
     }
 
     fun selectSound(name: String, sound: AlarmSound) {
@@ -138,55 +133,32 @@ class EditAlarmViewModel @Inject constructor(
         )
     }
 
-    fun toggleVibration(b: Boolean): Boolean {
-        if (isMandatoryAlarm() && !b) return false
+    fun toggleVibration(b: Boolean) {
         _ui.value = _ui.value.copy(vibration = b)
-        return true
     }
 
-    fun updateVolume(v: Float): Boolean {
-        val min = if (isMandatoryAlarm()) 0.2f else 0f
-        val next = v.coerceIn(min, 1f)
-
-        val rejected = isMandatoryAlarm() && v < min
-        _ui.value = _ui.value.copy(volume = next)
-        return !rejected
+    fun updateVolume(v: Float) {
+        _ui.value = _ui.value.copy(volume = v.coerceIn(0f, 1f))
     }
 
-    fun toggleSnoozeEnabled(b: Boolean): Boolean {
-        if (isMandatoryAlarm()) return false
+    fun toggleSnoozeEnabled(b: Boolean) {
         _ui.value = _ui.value.copy(snoozeEnabled = b)
-        return true
     }
 
-    fun selectSnooze(interval: Int, count: Int): Boolean {
-        if (isMandatoryAlarm()) return false
+    fun selectSnooze(interval: Int, count: Int) {
         _ui.value = _ui.value.copy(snoozeInterval = interval, maxSnoozeCount = count)
-        return true
     }
 
     /* ----- 저장/삭제 ----- */
     fun save(onDone: (Boolean) -> Unit) = viewModelScope.launch {
         val s = _ui.value
-        val id = s.id ?: return@launch
-        if (!s.canSave) return@launch
+        if (s.id == null || !s.canSave) return@launch
 
         _ui.value = s.copy(isBusy = true)
         try {
-            val fixed = if (id == 1) {
-                s.copy(
-                    alarmSoundEnabled = true,
-                    vibration = true,
-                    volume = s.volume.coerceIn(0.2f, 1f),
-                    snoozeEnabled = true,
-                    snoozeInterval = 5,
-                    maxSnoozeCount = Int.MAX_VALUE,
-                )
-            } else s
-
-            val domain = mapUiToDomain(fixed.copy(id = id))
+            val domain = mapUiToDomain(s)
             upsert(domain)
-            baseline = snapshotValue(fixed.copy(id = id))
+            baseline = snapshotValue(s)
             onDone(true)
         } catch (e: Exception) {
             _ui.value = _ui.value.copy(errorMessage = "알람 저장 실패: ${e.message}")

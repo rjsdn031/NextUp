@@ -98,17 +98,12 @@ class AddAlarmViewModel @Inject constructor(
         _ui.value = _ui.value.copy(skipHolidays = b); recalcNextTrigger()
     }
 
-    fun toggleAlarmSound(enabled: Boolean): Boolean {
-        if (isMandatoryAlarm() && !enabled) {
-            return false // 거부됨
-        }
-
+    fun toggleAlarmSound(enabled: Boolean) {
         val s = _ui.value
         _ui.value = s.copy(
             alarmSoundEnabled = enabled,
             isPreviewing = if (!enabled) false else s.isPreviewing
         )
-        return true
     }
 
     fun selectSound(name: String, sound: AlarmSound) {
@@ -119,34 +114,20 @@ class AddAlarmViewModel @Inject constructor(
         )
     }
 
-    fun toggleVibration(b: Boolean): Boolean {
-        if (isMandatoryAlarm() && !b) {
-            return false
-        }
+    fun toggleVibration(b: Boolean) {
         _ui.value = _ui.value.copy(vibration = b)
-        return true
     }
 
-    fun updateVolume(v: Float): Boolean {
-        val min = if (isMandatoryAlarm()) 0.2f else 0f
-        val next = v.coerceIn(min, 1f)
-
-        val rejected = isMandatoryAlarm() && v < min
-
-        _ui.value = _ui.value.copy(volume = next)
-        return !rejected
+    fun updateVolume(v: Float) {
+        _ui.value = _ui.value.copy(volume = v.coerceIn(0f, 1f))
     }
 
-    fun toggleSnoozeEnabled(b: Boolean): Boolean {
-        if (isMandatoryAlarm()) return false
+    fun toggleSnoozeEnabled(b: Boolean) {
         _ui.value = _ui.value.copy(snoozeEnabled = b)
-        return true
     }
 
-    fun selectSnooze(interval: Int, count: Int): Boolean {
-        if (isMandatoryAlarm()) return false
+    fun selectSnooze(interval: Int, count: Int) {
         _ui.value = _ui.value.copy(snoozeInterval = interval, maxSnoozeCount = count)
-        return true
     }
 
     /* ---------- Save ---------- */
@@ -163,14 +144,7 @@ class AddAlarmViewModel @Inject constructor(
 
             val fixed = if (isFirst) {
                 s.copy(
-                    repeatDays = listOf(1, 2, 3, 4, 5, 6, 7),
                     skipHolidays = false,
-                    alarmSoundEnabled = true,
-                    vibration = true,
-                    volume = s.volume.coerceIn(0.2f, 1f),
-                    snoozeEnabled = true,
-                    snoozeInterval = 5,
-                    maxSnoozeCount = Int.MAX_VALUE,
                 )
             } else {
                 s
@@ -208,8 +182,6 @@ class AddAlarmViewModel @Inject constructor(
             _ui.value = _ui.value.copy(isBusy = false)
         }
     }
-
-    private fun isMandatoryAlarm(): Boolean = _ui.value.isFirstAlarm
 
     private fun recalcNextTrigger() {
         val s = _ui.value

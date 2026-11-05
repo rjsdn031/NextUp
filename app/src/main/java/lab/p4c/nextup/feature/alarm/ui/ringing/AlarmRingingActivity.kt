@@ -48,15 +48,6 @@ private fun instanceKey(id: Int) = "snooze_instance_$id"
 private fun usedKey(id: Int) = "snooze_used_$id"
 private fun triggeredLoggedAtKey(id: Int) = "triggered_logged_at_$id"
 
-private fun Alarm.effectiveSnoozeEnabled(): Boolean =
-    if (id == 1) true else snoozeEnabled
-
-private fun Alarm.effectiveSnoozeInterval(): Int =
-    if (id == 1) 5 else snoozeInterval
-
-private fun Alarm.effectiveMaxSnoozeCount(): Int =
-    if (id == 1) Int.MAX_VALUE else maxSnoozeCount
-
 private enum class ExitAction {
     DISMISS,
     TIMEOUT,
@@ -158,14 +149,11 @@ class AlarmRingingActivity : ComponentActivity() {
                 title = loadedAlarm.name.ifBlank { "알람" }
                 body = loadedAlarm.notificationBody
 
-                val effectiveSnoozeInterval = loadedAlarm.effectiveSnoozeInterval()
-                val effectiveMaxSnoozeCount = loadedAlarm.effectiveMaxSnoozeCount()
+                snoozeInterval = loadedAlarm.snoozeInterval
+                maxSnoozeCount = loadedAlarm.maxSnoozeCount
 
-                snoozeInterval = effectiveSnoozeInterval
-                maxSnoozeCount = effectiveMaxSnoozeCount
-
-                currentSnoozeInterval = effectiveSnoozeInterval
-                currentMaxSnoozeCount = effectiveMaxSnoozeCount
+                currentSnoozeInterval = loadedAlarm.snoozeInterval
+                currentMaxSnoozeCount = loadedAlarm.maxSnoozeCount
 
                 val now = System.currentTimeMillis()
                 val last = snoozePrefs.getLong(triggeredLoggedAtKey(id), 0L)
@@ -194,7 +182,7 @@ class AlarmRingingActivity : ComponentActivity() {
 
                 val used = snoozePrefs.getInt(usedKey(id), 0)
                 val computedCanSnooze =
-                    loadedAlarm.effectiveSnoozeEnabled() && (used < effectiveMaxSnoozeCount)
+                    loadedAlarm.snoozeEnabled && (used < loadedAlarm.maxSnoozeCount)
 
                 canSnooze = computedCanSnooze
                 currentCanSnooze = computedCanSnooze
@@ -474,9 +462,7 @@ class AlarmRingingActivity : ComponentActivity() {
             }
 
             val used = snoozePrefs.getInt(usedKey(id), 0)
-            val effectiveSnoozeEnabled = alarm.effectiveSnoozeEnabled()
-            val effectiveMaxSnoozeCount = alarm.effectiveMaxSnoozeCount()
-            val canAutoSnooze = effectiveSnoozeEnabled && used < effectiveMaxSnoozeCount
+            val canAutoSnooze = alarm.snoozeEnabled && used < alarm.maxSnoozeCount
 
             if (canAutoSnooze) {
                 handleAutoSnoozeInternal(
@@ -517,8 +503,7 @@ class AlarmRingingActivity : ComponentActivity() {
         val nextCount = used + 1
         snoozePrefs.edit { putInt(usedKey(id), nextCount) }
 
-        val effectiveSnoozeInterval = alarm.effectiveSnoozeInterval()
-        val trigger = System.currentTimeMillis() + effectiveSnoozeInterval * 60_000L
+        val trigger = System.currentTimeMillis() + alarm.snoozeInterval * 60_000L
 
         scheduler.cancel(id)
 
@@ -526,7 +511,7 @@ class AlarmRingingActivity : ComponentActivity() {
             eventName = "AlarmAutoSnoozed",
             payload = mapOf(
                 "AlarmId" to id.toString(),
-                "Interval" to effectiveSnoozeInterval.toString(),
+                "Interval" to alarm.snoozeInterval.toString(),
                 "snoozeCount" to nextCount.toString()
             )
         )

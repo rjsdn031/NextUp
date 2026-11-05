@@ -17,7 +17,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import lab.p4c.nextup.app.ui.components.ThrottleButton
 import lab.p4c.nextup.app.ui.components.ThrottleOutlinedButton
-import lab.p4c.nextup.app.ui.util.ToastThrottler
 import lab.p4c.nextup.core.domain.alarm.model.AlarmSound
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmNameField
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmOptionRow
@@ -35,7 +34,6 @@ fun AddAlarmScreen(
     val c = MaterialTheme.colorScheme
     val t = MaterialTheme.typography
 
-    val toastThrottler = remember { ToastThrottler(minIntervalMs = 1000L) }
     val savedState = navController.currentBackStackEntry?.savedStateHandle
 
     val typeFlow = savedState?.getStateFlow<String?>("selectedSoundType", null)
@@ -189,17 +187,7 @@ fun AddAlarmScreen(
                 item {
                     DaySelector(
                         selectedDays = ui.repeatDays,
-                        onChange = { days ->
-                            if (ui.isFirstAlarm) {
-                                Toast.makeText(
-                                    context,
-                                    "필수 알람은 요일을 변경할 수 없습니다",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            } else {
-                                vm.updateDays(days)
-                            }
-                        }
+                        onChange = vm::updateDays
                     )
                 }
 
@@ -230,16 +218,7 @@ fun AddAlarmScreen(
                         subtitle = soundSummary,
                         checked = ui.alarmSoundEnabled,
                         enabled = !ui.isBusy,
-                        onCheckedChange = { enabled ->
-                            val ok = vm.toggleAlarmSound(enabled)
-                            if (!ok) {
-                                Toast.makeText(
-                                    context,
-                                    "필수 알람은 알람음을 끌 수 없습니다",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        },
+                        onCheckedChange = vm::toggleAlarmSound,
                         onClick = if (ui.alarmSoundEnabled) {
                             { navController.navigate("alarm/sound-picker") }
                         } else null
@@ -250,15 +229,7 @@ fun AddAlarmScreen(
                     AlarmVolumeRow(
                         volume = ui.volume,
                         enabled = ui.alarmSoundEnabled && !ui.isBusy,
-                        onValueChange = { v ->
-                            val ok = vm.updateVolume(v)
-                            if (!ok) {
-                                toastThrottler.show(
-                                    context = context,
-                                    message = "필수 알람은 볼륨을 20% 미만으로 설정할 수 없습니다"
-                                )
-                            }
-                        }
+                        onValueChange = vm::updateVolume
                     )
                 }
 
@@ -268,16 +239,7 @@ fun AddAlarmScreen(
                         subtitle = if (ui.vibration) "사용" else "사용 안 함",
                         checked = ui.vibration,
                         enabled = !ui.isBusy,
-                        onCheckedChange = { enabled ->
-                            val ok = vm.toggleVibration(enabled)
-                            if (!ok) {
-                                Toast.makeText(
-                                    context,
-                                    "필수 알람은 진동을 끌 수 없습니다",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        }
+                        onCheckedChange = vm::toggleVibration
                     )
                 }
 
@@ -294,24 +256,9 @@ fun AddAlarmScreen(
                         subtitle = snoozeSummary,
                         checked = ui.snoozeEnabled,
                         enabled = !ui.isBusy,
-                        onCheckedChange = { enabled ->
-                            val ok = vm.toggleSnoozeEnabled(enabled)
-                            if (!ok) {
-                                Toast.makeText(
-                                    context,
-                                    "필수 알람은 다시 울림 설정을 해제할 수 없습니다",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        },
+                        onCheckedChange = vm::toggleSnoozeEnabled,
                         onClick = {
-                            if (ui.isFirstAlarm) {
-                                Toast.makeText(
-                                    context,
-                                    "필수 알람은 다시 울림 설정을 변경할 수 없습니다",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            } else if (ui.snoozeEnabled) {
+                            if (ui.snoozeEnabled) {
                                 savedState?.set("snoozeInitialEnabled", true)
                                 savedState?.set("snoozeInitialInterval", ui.snoozeInterval)
                                 savedState?.set("snoozeInitialMaxCount", ui.maxSnoozeCount)
