@@ -8,7 +8,6 @@ data class UploadTask(
     /**
      * - USAGE: null
      * - TELEMETRY: 파일 경로/키 등
-     * - SURVEY: null
      */
     val localRef: String? = null,
 

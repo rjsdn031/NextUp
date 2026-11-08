@@ -5,15 +5,12 @@ import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.time.ZoneId
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import lab.p4c.nextup.core.domain.survey.usecase.DebugClearTodaySurvey
-import lab.p4c.nextup.core.domain.survey.usecase.DebugScheduleSurveyReminder
 import lab.p4c.nextup.feature.settings.infra.DebugDataExporter
 import lab.p4c.nextup.feature.telemetry.infra.persist.TelemetryDailyEnqueueScheduler
 import lab.p4c.nextup.feature.uploader.infra.scheduler.UploadAlarmScheduler
@@ -21,8 +18,6 @@ import lab.p4c.nextup.feature.usage.infra.persist.UsageDailyPersistScheduler
 
 @HiltViewModel
 class SettingsDebugViewModel @Inject constructor(
-    private val debugScheduleSurveyReminder: DebugScheduleSurveyReminder,
-    private val debugClearTodaySurvey: DebugClearTodaySurvey,
     private val debugDataExporter: DebugDataExporter,
 ) : ViewModel() {
 
@@ -31,28 +26,6 @@ class SettingsDebugViewModel @Inject constructor(
 
     private val _isExporting = MutableStateFlow(false)
     val isExporting = _isExporting.asStateFlow()
-
-    fun clearTodaySurvey() = viewModelScope.launch {
-        val zone = ZoneId.systemDefault()
-        val clearedDateKey = debugClearTodaySurvey(zone)
-
-        _events.tryEmit(
-            SettingsDebugUiEvent.Toast("오늘 설문 데이터를 삭제했습니다: $clearedDateKey")
-        )
-    }
-
-    fun scheduleSurveyReminderInTenSec() = viewModelScope.launch {
-        val zone = ZoneId.systemDefault()
-
-        val scheduledAt = debugScheduleSurveyReminder.scheduleForceInSeconds(
-            offsetSeconds = 10,
-            zone = zone,
-        )
-
-        _events.tryEmit(
-            SettingsDebugUiEvent.Toast("테스트 알림 예약: $scheduledAt")
-        )
-    }
 
     fun triggerUploaderInSeconds(context: Context, seconds: Long) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {

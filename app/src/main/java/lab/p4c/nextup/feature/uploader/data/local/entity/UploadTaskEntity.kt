@@ -15,7 +15,7 @@ data class UploadTaskEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0L,
 
-    /** USAGE | SURVEY | TELEMETRY */
+    /** Persisted type name; retired types may remain in existing records. */
     val type: String,
 
     /** ex) "2026-01-13" */

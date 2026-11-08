@@ -24,7 +24,6 @@ class DailySchedulersBootReceiver : BroadcastReceiver() {
         UsageDailyPersistScheduler.scheduleNext3AM(appCtx)
         TelemetryDailyEnqueueScheduler.scheduleNext3AM(appCtx)
         UploadAlarmScheduler.scheduleNext3AM(appCtx)
-        // TODO: survey 업로드
     }
 
     companion object {

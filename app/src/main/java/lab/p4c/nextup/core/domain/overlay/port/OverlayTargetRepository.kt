@@ -14,7 +14,7 @@ interface OverlayTargetRepository {
      * Sets the active goal text.
      *
      * @param text Active goal text.
-     * @param source Source of the goal (e.g., survey).
+     * @param source Source of the goal (e.g., manual input).
      */
     suspend fun setActiveGoal(text: String, source: TargetSource)
 

@@ -8,18 +8,15 @@ import androidx.compose.ui.unit.dp
 import lab.p4c.nextup.app.ui.util.clickableThrottle
 
 @Composable
-fun SurveyLinkSection(
+fun GoalLinkSection(
     onClick: () -> Unit,
-    enabled: Boolean,
     modifier: Modifier = Modifier
 ) {
     val c = MaterialTheme.colorScheme
     val t = MaterialTheme.typography
 
-    val backgroundColor = if (enabled) c.primary else c.surfaceVariant
-    val contentColor = if (enabled) c.onPrimary else c.onSurfaceVariant
     Surface(
-        color = backgroundColor,
+        color = c.primary,
         tonalElevation = 2.dp,
         modifier = modifier.fillMaxWidth()
     ) {
@@ -31,13 +28,13 @@ fun SurveyLinkSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickableThrottle(enabled) { onClick() },
+                    .clickableThrottle { onClick() },
                 horizontalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = if (enabled) "오늘의 설문 작성하기" else "오늘 설문 작성 완료",
+                    text = "내일의 목표 입력",
                     style = t.titleMedium,
-                    color = contentColor
+                    color = c.onPrimary
                 )
             }
         }

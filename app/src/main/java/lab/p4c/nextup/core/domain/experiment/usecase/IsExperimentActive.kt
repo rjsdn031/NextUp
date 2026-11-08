@@ -12,8 +12,6 @@ import lab.p4c.nextup.core.domain.blocking.port.BlockTargetRepository
  * blocking target app.
  *
  * This flag should be used only for experiment-specific features.
- * Daily survey reminder scheduling is not gated by this flag because
- * baseline sessions must also receive survey reminders.
  */
 class IsExperimentActive @Inject constructor(
     private val blockTargets: BlockTargetRepository

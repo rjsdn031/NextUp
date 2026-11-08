@@ -17,7 +17,7 @@ private val Context.overlayTargetDS by preferencesDataStore("overlay_target")
  * Persists the active goal text used by the blocking overlay.
  *
  * The active goal is not scoped by date. This avoids unintended expiration at midnight.
- * The value stays effective until overwritten by a new survey submission (or explicitly cleared).
+ * The value stays effective until the user saves another goal (or explicitly clears it).
  */
 @Singleton
 class OverlayTargetStore @Inject constructor(

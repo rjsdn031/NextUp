@@ -11,7 +11,7 @@ data class PreparedUpload(
 )
 
 /**
- * 각 타입(USAGE/SURVEY/TELEMETRY)이
+ * 각 타입(USAGE/TELEMETRY)이
  * - dateKey 기준으로 업로드할 파일을 만들고
  * - 업로드 경로(remotePath)를 결정하고
  * - 성공 후 로컬 정리를 수행한다

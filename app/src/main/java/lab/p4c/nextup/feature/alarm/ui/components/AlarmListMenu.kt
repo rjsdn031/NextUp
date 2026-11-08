@@ -2,8 +2,6 @@ package lab.p4c.nextup.feature.alarm.ui.components
 
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
-import java.time.ZonedDateTime
 
 @Composable
 fun AlarmListMenu(
@@ -11,13 +9,10 @@ fun AlarmListMenu(
     onDismiss: () -> Unit,
     onNavigateSettings: () -> Unit,
     onNavigateUsage: () -> Unit,
-    onTestSurveyReminder: (ZonedDateTime) -> Unit,
     onTestFirebaseUploader: () -> Unit,
-    now: ZonedDateTime
 ) {
     val c = MaterialTheme.colorScheme
     val t = MaterialTheme.typography
-    val ctx = LocalContext.current
 
     DropdownMenu(
         expanded = expanded,
@@ -37,15 +32,6 @@ fun AlarmListMenu(
             onClick = {
                 onDismiss()
                 onNavigateUsage()
-            },
-            colors = MenuDefaults.itemColors()
-        )
-
-        DropdownMenuItem(
-            text = { Text("푸시알림 테스트", style = t.bodyLarge, color = c.onSurface) },
-            onClick = {
-                onDismiss()
-                onTestSurveyReminder(now)
             },
             colors = MenuDefaults.itemColors()
         )

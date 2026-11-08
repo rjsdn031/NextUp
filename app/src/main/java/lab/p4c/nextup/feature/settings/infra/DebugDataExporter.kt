@@ -81,8 +81,9 @@ class DebugDataExporter @Inject constructor(
     private fun addCacheFiles(zip: ZipOutputStream) {
         context.cacheDir.listFiles()
             ?.filter { file ->
+                val dataFileName = file.name.removeSuffix(".gz")
                 file.isFile &&
-                    (file.name.startsWith("survey_") || file.name.startsWith("telemetry_"))
+                    (dataFileName.endsWith(".jsonl") || dataFileName.endsWith(".ndjson"))
             }
             ?.forEach { file ->
                 addFile(zip, file, "cache/${file.name}")
@@ -138,7 +139,7 @@ class DebugDataExporter @Inject constructor(
             appendLine("- databases/: Room database files plus WAL/SHM/journal companions")
             appendLine("- files/telemetry/: locally retained telemetry JSONL files")
             appendLine("- cache/uploads/: pending upload package files, if present")
-            appendLine("- cache/: survey_/telemetry_ upload artifacts, if present")
+            appendLine("- cache/: JSONL/NDJSON upload artifacts (plain or compressed), if present")
         }
     }
 

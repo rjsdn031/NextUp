@@ -1,15 +1,12 @@
 package lab.p4c.nextup.app.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.navigation
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.navDeepLink
 import lab.p4c.nextup.core.domain.alarm.model.AlarmSound
 import lab.p4c.nextup.feature.alarm.ui.list.AlarmListScreen
@@ -20,8 +17,7 @@ import lab.p4c.nextup.feature.alarm.ui.picker.AlarmSoundPickerRoute
 import lab.p4c.nextup.feature.settings.ui.AlarmSettingsScreen
 import lab.p4c.nextup.feature.settings.ui.BlockTargetSettingsRoute
 import lab.p4c.nextup.feature.settings.ui.experiment.ExperimentInfoScreen
-import lab.p4c.nextup.feature.survey.ui.SurveyScreen
-import lab.p4c.nextup.feature.survey.ui.SurveyScreenViewModel
+import lab.p4c.nextup.feature.goal.ui.GoalScreen
 import lab.p4c.nextup.feature.usage.ui.UsageDetailRoute
 import lab.p4c.nextup.feature.usage.ui.UsageStatsScreen
 
@@ -37,8 +33,7 @@ private object Routes {
     const val USAGEGRAPH = "usage_graph"
     const val USAGELIST = "usage"                 // 리스트
     const val USAGEDETAIL = "usage/detail/{pkg}?startMs={startMs}&endMs={endMs}"
-    const val SURVEY = "survey"
-    const val DEEPLINK_SURVEY = "app://nextup/survey" // 알림 URI
+    const val GOAL = "goal"
 }
 
 @Composable
@@ -104,45 +99,15 @@ fun AppRoot() {
             EditAlarmScreen(alarmId = id, navController = navController)
         }
 
-        // 설문: 딥링크로 진입 가능
         composable(
-            route = Routes.SURVEY,
-            deepLinks = listOf(
-                navDeepLink { uriPattern = Routes.DEEPLINK_SURVEY + "?source={source}" }
-            ),
-            arguments = listOf(
-                navArgument("source") {
-                    type = NavType.StringType; defaultValue = ""; nullable = true
+            route = Routes.GOAL,
+            deepLinks = listOf(navDeepLink { uriPattern = "app://nextup/goal" }),
+        ) {
+            GoalScreen(onBack = {
+                if (!navController.popBackStack()) {
+                    navController.navigate(Routes.ALARMLIST) { launchSingleTop = true }
                 }
-            )
-        ) { entry ->
-            val vm: SurveyScreenViewModel = hiltViewModel()
-
-            LaunchedEffect(entry.id) {
-                vm.onEnter()
-            }
-
-            LaunchedEffect(vm.requiresAuth) {
-                if (vm.requiresAuth) {
-                    navController.navigate(Routes.EXPERIMENT_INFO) {
-                        popUpTo(Routes.SURVEY) { inclusive = true }
-                        launchSingleTop = true
-                    }
-                }
-            }
-
-            // uid 없으면 즉시 리다이렉트하므로 SurveyScreen은 렌더링하지 않는다.
-            if (!vm.requiresAuth) {
-                SurveyScreen(
-                    vm = vm,
-                    onComplete = {
-                        navController.navigate(Routes.ALARMLIST) {
-                            popUpTo(Routes.SURVEY) { inclusive = true }
-                            launchSingleTop = true
-                        }
-                    }
-                )
-            }
+            })
         }
 
         navigation(

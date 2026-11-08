@@ -40,17 +40,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
-
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-
                 <data
+                    android:scheme="app"
                     android:host="nextup"
-                    android:path="/survey"
-                    android:scheme="app" />
+                    android:path="/goal" />
             </intent-filter>
         </activity>
 
@@ -113,22 +110,24 @@
         </receiver>
 
         <receiver
-            android:name=".feature.survey.infra.scheduler.SurveyReminderReceiver"
+            android:name=".feature.usage.infra.persist.UsageDailyPersistReceiver"
             android:exported="false" />
 
         <receiver
-            android:name=".feature.survey.infra.scheduler.SurveyBootReceiver"
+            android:name=".feature.goal.infra.GoalReminderReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".feature.goal.infra.GoalReminderBootReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
-
-        <receiver
-            android:name=".feature.usage.infra.persist.UsageDailyPersistReceiver"
-            android:exported="false" />
 
         <receiver
             android:name=".feature.telemetry.infra.persist.TelemetryDailyEnqueueReceiver"

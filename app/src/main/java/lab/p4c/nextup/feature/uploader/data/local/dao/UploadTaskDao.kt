@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import lab.p4c.nextup.core.domain.upload.UploadStatus
+import lab.p4c.nextup.core.domain.upload.UploadType
 import lab.p4c.nextup.feature.uploader.data.local.entity.UploadTaskEntity
 
 @Dao
@@ -40,10 +41,12 @@ interface UploadTaskDao {
         running: UploadStatus = UploadStatus.RUNNING
     ): Int
 
+    // Process supported types only; leave retired queue records available for local export.
     @Query(
         """
         SELECT * FROM upload_task
         WHERE (status = :pending OR status = :failed)
+          AND type IN (:supportedTypes)
           AND nextAttemptAtMs <= :nowMs
         ORDER BY priority DESC, createdAtMs ASC
         LIMIT 1
@@ -52,7 +55,8 @@ interface UploadTaskDao {
     suspend fun nextRunnable(
         nowMs: Long,
         pending: UploadStatus = UploadStatus.PENDING,
-        failed: UploadStatus = UploadStatus.FAILED
+        failed: UploadStatus = UploadStatus.FAILED,
+        supportedTypes: List<String> = UploadType.entries.map { it.name },
     ): UploadTaskEntity?
 
     @Query(
@@ -119,6 +123,7 @@ interface UploadTaskDao {
             nextAttemptAtMs = :nowMs,
             lastError = :error
         WHERE status = :running
+          AND type IN (:supportedTypes)
           AND updatedAtMs < :beforeMs
     """
     )
@@ -127,7 +132,8 @@ interface UploadTaskDao {
         nowMs: Long,
         error: String?,
         running: UploadStatus = UploadStatus.RUNNING,
-        failed: UploadStatus = UploadStatus.FAILED
+        failed: UploadStatus = UploadStatus.FAILED,
+        supportedTypes: List<String> = UploadType.entries.map { it.name },
     ): Int
 
     /** Success cleanup. */

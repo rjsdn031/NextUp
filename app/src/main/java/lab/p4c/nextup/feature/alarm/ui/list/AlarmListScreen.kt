@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -30,7 +29,7 @@ import lab.p4c.nextup.feature.alarm.ui.components.AlarmAddTile
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmHeader
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmTile
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmTopBar
-import lab.p4c.nextup.feature.alarm.ui.components.SurveyLinkSection
+import lab.p4c.nextup.feature.alarm.ui.components.GoalLinkSection
 
 
 @Composable
@@ -46,20 +45,13 @@ fun AlarmListScreen(
 
     val alarms: List<Alarm> = alarmsState ?: emptyList()
 
-    val surveyEnabled by vm.surveyEnabled.collectAsStateWithLifecycle()
-
-    LaunchedEffect(Unit) {
-        vm.refreshSurveyEnabled()
-    }
-
     Scaffold(
         containerColor = c.background,
         contentColor = c.onBackground,
         topBar = { AlarmTopBar(onMenuClick = { navController.navigate("settings") }) },
         bottomBar = {
-            SurveyLinkSection(
-                onClick = { navController.navigate("survey") },
-                enabled = surveyEnabled
+            GoalLinkSection(
+                onClick = { navController.navigate("goal") }
             )
         },
     ) { padding ->
