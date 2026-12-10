@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -154,7 +155,7 @@ class EditAlarmViewModel @Inject constructor(
         val s = _ui.value
         if (s.id == null || !s.canSave) return@launch
 
-        _ui.value = s.copy(isBusy = true)
+        _ui.value = s.copy(isBusy = true, errorMessage = null)
         try {
             val savedState = s.copy(enabled = true)
             val domain = mapUiToDomain(savedState)
@@ -162,8 +163,16 @@ class EditAlarmViewModel @Inject constructor(
             _ui.value = _ui.value.copy(enabled = true)
             baseline = snapshotValue(savedState)
             onDone(true)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            _ui.value = _ui.value.copy(errorMessage = "알람 저장 실패: ${e.message}")
+            val enabled = runCatching { repo.getById(s.id)?.enabled }
+                .onFailure { if (it is CancellationException) throw it }
+                .getOrNull() ?: s.enabled
+            _ui.value = _ui.value.copy(
+                enabled = enabled,
+                errorMessage = "알람 저장 실패: ${e.message}"
+            )
             onDone(false)
         } finally {
             _ui.value = _ui.value.copy(isBusy = false)

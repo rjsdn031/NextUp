@@ -142,7 +142,9 @@ fun EditAlarmScreen(
                         enabled = ui.canSave && !ui.isBusy,
                         onClick = {
                             vm.updateLabel(labelField.text)
-                            vm.save { navController.popBackStack() }
+                            vm.save { success ->
+                                if (success) navController.popBackStack()
+                            }
                         }
                     ) {
                         Text("저장")
@@ -173,6 +175,10 @@ fun EditAlarmScreen(
                     hour = ui.hour,
                     minute = ui.minute, onTimeChange = { h, m -> vm.updateTime(h, m) }
                 )
+
+                ui.errorMessage?.let { message ->
+                    Text(text = message, color = c.error)
+                }
 
                 LazyColumn(
                     modifier = Modifier

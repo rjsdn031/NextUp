@@ -1,6 +1,7 @@
 package lab.p4c.nextup.core.domain.alarm.usecase
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import lab.p4c.nextup.core.domain.alarm.model.Alarm
 import lab.p4c.nextup.core.domain.alarm.port.AlarmRepository
@@ -22,7 +23,7 @@ import javax.inject.Inject
  * - Scheduling uses UTC epoch millis returned from [NextTriggerCalculator.computeUtcMillis].
  *
  * Notes:
- * - If the computed next trigger is null or not strictly in the future, scheduling is skipped.
+ * - If scheduling fails, the persisted alarm is disabled and the failure is propagated.
  */
 class UpsertAlarmAndReschedule @Inject constructor(
     private val repo: AlarmRepository,
@@ -34,23 +35,28 @@ class UpsertAlarmAndReschedule @Inject constructor(
         val result = repo.upsert(alarm)
         val persisted = result.alarm
 
-        val nextAtUtcMillis = if (persisted.enabled) {
+        try {
+            // Always clear any previous schedule for consistency.
+            scheduler.cancel(persisted.id)
+
+            if (!persisted.enabled) return@withContext
+
             val nowZdt = timeProvider.nowLocal().atZone(ZoneId.systemDefault())
-            nextTrigger.computeUtcMillis(persisted, now = nowZdt)
-        } else {
-            null
+            val at = nextTrigger.computeUtcMillis(persisted, now = nowZdt)
+            check(at > timeProvider.now().toEpochMilli()) {
+                "다음 알람 시간을 계산할 수 없습니다. 다시 저장해주세요."
+            }
+
+            scheduler.schedule(persisted.id, at, persisted)
+        } catch (e: Exception) {
+            // Finish cleanup even if the screen's coroutine has been cancelled.
+            withContext(NonCancellable) {
+                runCatching { repo.setEnabled(persisted.id, false) }
+                    .exceptionOrNull()?.let(e::addSuppressed)
+                runCatching { scheduler.cancel(persisted.id) }
+                    .exceptionOrNull()?.let(e::addSuppressed)
+            }
+            throw e
         }
-
-        // Always clear any previous schedule for consistency.
-        scheduler.cancel(persisted.id)
-
-        if (!persisted.enabled) return@withContext
-
-        val at = nextAtUtcMillis ?: return@withContext
-
-        // TODO(refactor): Prefer a TimeProvider-based UTC millis API for testability.
-        if (at <= System.currentTimeMillis()) return@withContext
-
-        scheduler.schedule(persisted.id, at, persisted)
     }
 }
