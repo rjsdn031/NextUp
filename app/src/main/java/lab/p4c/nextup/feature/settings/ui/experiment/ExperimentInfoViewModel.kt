@@ -15,7 +15,7 @@ import lab.p4c.nextup.core.domain.auth.usecase.EnsureAnonymousSignedIn
 import lab.p4c.nextup.core.domain.experiment.model.ExperimentInfo
 import lab.p4c.nextup.core.domain.experiment.port.ExperimentInfoRepository
 import lab.p4c.nextup.core.domain.experiment.usecase.UpsertExperimentInfoRemote
-import lab.p4c.nextup.core.domain.telemetry.port.UserIdProvider
+import lab.p4c.nextup.core.domain.auth.port.UserIdProvider
 
 data class ExperimentInfoUiState(
     val isSaving: Boolean = false,

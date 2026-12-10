@@ -9,7 +9,6 @@ fun AlarmListMenu(
     onDismiss: () -> Unit,
     onNavigateSettings: () -> Unit,
     onNavigateUsage: () -> Unit,
-    onTestFirebaseUploader: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
     val t = MaterialTheme.typography
@@ -32,15 +31,6 @@ fun AlarmListMenu(
             onClick = {
                 onDismiss()
                 onNavigateUsage()
-            },
-            colors = MenuDefaults.itemColors()
-        )
-
-        DropdownMenuItem(
-            text = { Text("사용량 업로드 테스트", style = t.bodyLarge, color = c.onSurface) },
-            onClick = {
-                onDismiss()
-                onTestFirebaseUploader()
             },
             colors = MenuDefaults.itemColors()
         )

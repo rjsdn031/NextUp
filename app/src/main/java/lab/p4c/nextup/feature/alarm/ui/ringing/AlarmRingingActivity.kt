@@ -27,8 +27,6 @@ import lab.p4c.nextup.core.domain.alarm.model.Alarm
 import lab.p4c.nextup.core.domain.alarm.port.AlarmRepository
 import lab.p4c.nextup.core.domain.alarm.usecase.DismissAlarm
 import lab.p4c.nextup.core.domain.system.TimeProvider
-import lab.p4c.nextup.core.domain.telemetry.port.AlarmLoggingWindow
-import lab.p4c.nextup.core.domain.telemetry.service.TelemetryLogger
 import lab.p4c.nextup.feature.alarm.infra.player.AlarmPlayerService
 import lab.p4c.nextup.feature.alarm.infra.scheduler.AlarmReceiver
 import lab.p4c.nextup.feature.alarm.infra.scheduler.AndroidAlarmScheduler
@@ -39,14 +37,12 @@ import java.time.format.DateTimeFormatter
 
 private const val SNOOZE_PREF = "alarm_snooze"
 const val ACTION_BLOCK_READY_ENDED = "ACTION_BLOCK_READY_ENDED"
-private const val TRIGGERED_DEDUPE_WINDOW_MS = 2_000L
 private const val USER_LEAVE_EXIT_ARM_DELAY_MS = 500L
 
 private val timeFormatter =
     DateTimeFormatter.ofPattern("HH:mm")
 private fun instanceKey(id: Int) = "snooze_instance_$id"
 private fun usedKey(id: Int) = "snooze_used_$id"
-private fun triggeredLoggedAtKey(id: Int) = "triggered_logged_at_$id"
 
 private enum class ExitAction {
     DISMISS,
@@ -62,8 +58,6 @@ class AlarmRingingActivity : ComponentActivity() {
     @Inject lateinit var scheduler: AndroidAlarmScheduler
     @Inject lateinit var dismissAlarm: DismissAlarm
     @Inject lateinit var blockGate: BlockGate
-    @Inject lateinit var telemetryLogger: TelemetryLogger
-    @Inject lateinit var alarmLoggingWindow: AlarmLoggingWindow
 
     private var exitHandled = false
     private var timeoutReceiverRegistered = false
@@ -154,24 +148,6 @@ class AlarmRingingActivity : ComponentActivity() {
 
                 currentSnoozeInterval = loadedAlarm.snoozeInterval
                 currentMaxSnoozeCount = loadedAlarm.maxSnoozeCount
-
-                val now = System.currentTimeMillis()
-                val last = snoozePrefs.getLong(triggeredLoggedAtKey(id), 0L)
-                if (now - last > TRIGGERED_DEDUPE_WINDOW_MS) {
-                    val used = snoozePrefs.getInt(usedKey(id), 0)
-                    val isSnoozed = used > 0
-
-                    alarmLoggingWindow.markAlarmTriggered(timeProvider.now().toEpochMilli())
-                    telemetryLogger.log(
-                        eventName = "AlarmTriggered",
-                        payload = mapOf(
-                            "AlarmId" to id.toString(),
-                            "isSnoozed" to isSnoozed.toString()
-                        )
-                    )
-
-                    snoozePrefs.edit { putLong(triggeredLoggedAtKey(id), now) }
-                }
 
                 if (!snoozePrefs.contains(instanceKey(id))) {
                     snoozePrefs.edit {
@@ -366,16 +342,10 @@ class AlarmRingingActivity : ComponentActivity() {
     private fun handleDismissInternal(id: Int) {
         if (!tryMarkExitHandled()) return
 
-        telemetryLogger.log(
-            eventName = "AlarmDismissed",
-            payload = mapOf("AlarmId" to id.toString())
-        )
-
         stopPlayer(id)
         snoozePrefs.edit {
             remove(instanceKey(id))
             remove(usedKey(id))
-            remove(triggeredLoggedAtKey(id))
         }
 
         lifecycleScope.launch {
@@ -419,15 +389,6 @@ class AlarmRingingActivity : ComponentActivity() {
 
             val trigger = System.currentTimeMillis() + currentSnoozeInterval * 60_000L
             scheduler.cancel(id)
-
-            telemetryLogger.log(
-                eventName = "AlarmSnoozed",
-                payload = mapOf(
-                    "AlarmId" to id.toString(),
-                    "Interval" to currentSnoozeInterval.toString(),
-                    "snoozeCount" to snoozeCount.toString()
-                )
-            )
 
             scheduler.schedule(id, trigger, alarm)
 
@@ -477,15 +438,9 @@ class AlarmRingingActivity : ComponentActivity() {
     }
 
     private fun handleTimeoutDismissInternal(id: Int) {
-        telemetryLogger.log(
-            eventName = "AlarmTimedOut",
-            payload = mapOf("AlarmId" to id.toString())
-        )
-
         snoozePrefs.edit {
             remove(instanceKey(id))
             remove(usedKey(id))
-            remove(triggeredLoggedAtKey(id))
         }
 
         lifecycleScope.launch {
@@ -506,15 +461,6 @@ class AlarmRingingActivity : ComponentActivity() {
         val trigger = System.currentTimeMillis() + alarm.snoozeInterval * 60_000L
 
         scheduler.cancel(id)
-
-        telemetryLogger.log(
-            eventName = "AlarmAutoSnoozed",
-            payload = mapOf(
-                "AlarmId" to id.toString(),
-                "Interval" to alarm.snoozeInterval.toString(),
-                "snoozeCount" to nextCount.toString()
-            )
-        )
 
         scheduler.schedule(id, trigger, alarm)
         finish()

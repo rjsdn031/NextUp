@@ -22,7 +22,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
-import dagger.hilt.android.EntryPointAccessors
 import lab.p4c.nextup.app.ui.components.ThrottleButton
 import lab.p4c.nextup.app.ui.components.ThrottleIconButton
 import lab.p4c.nextup.app.ui.components.ThrottleOutlinedButton
@@ -38,7 +37,6 @@ import lab.p4c.nextup.platform.permission.NotificationPermission
 import lab.p4c.nextup.platform.permission.OverlayPermission
 import lab.p4c.nextup.platform.permission.SpeechSettingsIntents
 import lab.p4c.nextup.platform.permission.UsageAccessPermission
-import lab.p4c.nextup.platform.telemetry.permission.PermissionTelemetryEntryPoint
 
 private const val ADMIN_MODE_PASSWORD = "wakeupnextup"
 
@@ -66,14 +64,6 @@ fun AlarmSettingsScreen(navController: NavController) {
     var showAdminDialog by remember { mutableStateOf(false) }
     var adminPasswordInput by remember { mutableStateOf("") }
 
-    val app = ctx.applicationContext
-    val tracker = remember {
-        EntryPointAccessors.fromApplication(
-            app,
-            PermissionTelemetryEntryPoint::class.java
-        ).permissionChangeTracker()
-    }
-
     DisposableEffect(lifecycleOwner) {
         val obs = LifecycleEventObserver { _, e ->
             if (e == Lifecycle.Event.ON_RESUME) {
@@ -85,7 +75,6 @@ fun AlarmSettingsScreen(navController: NavController) {
                 batteryIgnored = BatteryOptimizationPermission.isIgnoring(ctx)
                 micGranted = MicrophonePermission.isGranted(ctx)
 
-                tracker.checkAndLog(source = "APP_FLOW")
                 settingsVm.refreshExperimentInfo()
             }
         }
@@ -251,9 +240,6 @@ fun AlarmSettingsScreen(navController: NavController) {
                     experimentInfoEntry = settingsUi.experimentInfoEntry,
                     onNavigateExperimentInfo = { navController.navigate("experimentInfo") },
                     onNavigateUsage = { navController.navigate("usage") },
-                    onTestUploader = { debugVm.triggerUploaderInSeconds(ctx, 10) },
-                    onTestUsageUpload = { debugVm.triggerUsageUploadInSeconds(ctx, 10) },
-                    onTestTelemetryUpload = { debugVm.triggerTelemetryUploadInSeconds(ctx, 10) },
                     isExportingDebugData = isExportingDebugData,
                     onExportDebugData = { debugVm.exportDebugData() },
                 )
@@ -283,9 +269,6 @@ private fun LazyListScope.settingsDebugItems(
     experimentInfoEntry: ExperimentInfoEntryUiState,
     onNavigateExperimentInfo: () -> Unit,
     onNavigateUsage: () -> Unit,
-    onTestUploader: () -> Unit,
-    onTestUsageUpload: () -> Unit,
-    onTestTelemetryUpload: () -> Unit,
     isExportingDebugData: Boolean,
     onExportDebugData: () -> Unit,
 ) {
@@ -373,42 +356,6 @@ private fun LazyListScope.settingsDebugItems(
                 headlineContent = { Text("사용량 통계 화면") },
                 supportingContent = { Text("usage 화면으로 이동") },
                 modifier = Modifier.clickableThrottle { onNavigateUsage() }
-            )
-        }
-    }
-
-    item {
-        Card(modifier = Modifier.fillMaxWidth()) {
-            ListItem(
-                headlineContent = { Text("업로더 테스트") },
-                supportingContent = { Text("10초 뒤 업로더 알람 트리거 (Android 12+)") },
-                trailingContent = {
-                    ThrottleButton(onClick = onTestUploader) { Text("실행") }
-                }
-            )
-        }
-    }
-
-    item {
-        Card(modifier = Modifier.fillMaxWidth()) {
-            ListItem(
-                headlineContent = { Text("usage 즉시 업로드") },
-                supportingContent = { Text("10초 뒤 usage 수집, 큐 등록, 업로드 트리거") },
-                trailingContent = {
-                    ThrottleButton(onClick = onTestUsageUpload) { Text("실행") }
-                }
-            )
-        }
-    }
-
-    item {
-        Card(modifier = Modifier.fillMaxWidth()) {
-            ListItem(
-                headlineContent = { Text("telemetry 즉시 업로드") },
-                supportingContent = { Text("10초 뒤 telemetry 큐 등록 및 업로드 트리거") },
-                trailingContent = {
-                    ThrottleButton(onClick = onTestTelemetryUpload) { Text("실행") }
-                }
             )
         }
     }

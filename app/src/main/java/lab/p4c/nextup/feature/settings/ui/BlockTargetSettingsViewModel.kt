@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import lab.p4c.nextup.core.domain.blocking.port.BlockTargetRepository
-import lab.p4c.nextup.core.domain.telemetry.service.TelemetryLogger
 import lab.p4c.nextup.feature.settings.infra.InstalledAppFetcher
 import lab.p4c.nextup.feature.settings.ui.model.BlockTargetItemUi
 import lab.p4c.nextup.feature.usage.infra.UsageStatsService
@@ -38,7 +37,6 @@ class BlockTargetSettingsViewModel @Inject constructor(
     private val repo: BlockTargetRepository,
     private val appFetcher: InstalledAppFetcher,
     private val usageStats: UsageStatsService,
-    private val telemetryLogger: TelemetryLogger,
 ) : ViewModel() {
 
     private companion object {
@@ -124,11 +122,7 @@ class BlockTargetSettingsViewModel @Inject constructor(
             .map { it.packageName }
             .toSet()
 
-        val before = uiNow.initialSelected
-        val added = (selected - before).toList().sorted()
-        val removed = (before - selected).toList().sorted()
-
-        if (added.isEmpty() && removed.isEmpty()) return
+        if (selected == uiNow.initialSelected) return
 
         viewModelScope.launch {
             runCatching {
@@ -136,14 +130,6 @@ class BlockTargetSettingsViewModel @Inject constructor(
                     repo.setTargets(selected)
                 }
             }.onSuccess {
-                telemetryLogger.log(
-                    eventName = "TargetAppChanged",
-                    payload = mapOf(
-                        "AddApps" to added.joinToString(","),
-                        "SubApps" to removed.joinToString(",")
-                    )
-                )
-
                 _ui.update { it.copy(initialSelected = selected) }
             }.onFailure { e ->
                 _ui.update {
