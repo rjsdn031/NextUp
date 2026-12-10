@@ -85,6 +85,7 @@ class OverlayHostActivity : ComponentActivity() {
 
                         BlockingOverlayController.stopSession()
                         val intent = Intent("lab.p4c.nextup.OVERLAY_UNLOCKED")
+                            .setPackage(packageName)
                         sendBroadcast(intent)
                         blockGate.disableUntilNextAlarm()
                         blockGate.clearReady()
