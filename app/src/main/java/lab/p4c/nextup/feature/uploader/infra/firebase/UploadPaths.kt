@@ -9,7 +9,9 @@ class UploadPaths @Inject constructor(
     private val userIdProvider: FirebaseUserIdProvider
 ) {
     private fun uid(): String =
-        userIdProvider.getUserId() ?: "unknown"
+        requireNotNull(userIdProvider.getUserId()?.takeIf { it.isNotBlank() }) {
+            "A signed-in participant is required for remote uploads."
+        }
 
     fun usage(dateKey: String): String {
         val u = uid()

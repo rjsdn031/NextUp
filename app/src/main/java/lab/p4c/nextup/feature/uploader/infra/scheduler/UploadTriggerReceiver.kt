@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import lab.p4c.nextup.core.domain.auth.port.AuthClient
+import lab.p4c.nextup.core.domain.experiment.port.ExperimentInfoRepository
 import lab.p4c.nextup.feature.uploader.infra.runner.UploadRunner
 
 @AndroidEntryPoint
@@ -18,6 +19,7 @@ class UploadTriggerReceiver : BroadcastReceiver() {
 
     @Inject lateinit var uploadRunner: UploadRunner
     @Inject lateinit var authClient: AuthClient
+    @Inject lateinit var experimentInfoRepository: ExperimentInfoRepository
 
     override fun onReceive(context: Context, intent: Intent) {
         Log.d(TAG, "onReceive action=${intent.action}")
@@ -33,7 +35,12 @@ class UploadTriggerReceiver : BroadcastReceiver() {
 
         scope.launch {
             try {
-                authClient.ensureSignedIn()
+                if (experimentInfoRepository.get()?.name.isNullOrBlank() ||
+                    authClient.currentUidOrNull().isNullOrBlank()
+                ) {
+                    Log.d(TAG, "Skip upload: experiment info and a signed-in participant are required.")
+                    return@launch
+                }
 
                 Log.d(TAG, "Trigger received -> drain()")
                 uploadRunner.drain(maxItems = 50)

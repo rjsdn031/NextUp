@@ -170,6 +170,13 @@ fun ExperimentInfoScreen(
                 )
             }
 
+            uiState.syncErrorMessage?.let { msg ->
+                Text(
+                    text = msg,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
             ThrottleButton(
                 onClick = {
                     if (hasSaved && !isEditing) {

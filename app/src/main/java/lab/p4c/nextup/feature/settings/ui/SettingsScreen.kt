@@ -147,32 +147,6 @@ fun AlarmSettingsScreen(navController: NavController) {
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    ListItem(
-                        headlineContent = { Text("실험 정보 입력") },
-                        supportingContent = {
-                            Text(settingsUi.experimentInfoEntry.supportingText)
-                        },
-                        trailingContent = {
-                            if (settingsUi.experimentInfoEntry.isCompleted) {
-                                ThrottleOutlinedButton(
-                                    onClick = { navController.navigate("experimentInfo") }
-                                ) {
-                                    Text(settingsUi.experimentInfoEntry.buttonText)
-                                }
-                            } else {
-                                ThrottleButton(
-                                    onClick = { navController.navigate("experimentInfo") }
-                                ) {
-                                    Text(settingsUi.experimentInfoEntry.buttonText)
-                                }
-                            }
-                        }
-                    )
-                }
-            }
-
-            item {
                 PermissionCard(
                     title = "정확한 알람",
                     granted = exactGranted,
@@ -274,6 +248,8 @@ fun AlarmSettingsScreen(navController: NavController) {
 
             if (isAdminMode) {
                 settingsDebugItems(
+                    experimentInfoEntry = settingsUi.experimentInfoEntry,
+                    onNavigateExperimentInfo = { navController.navigate("experimentInfo") },
                     onNavigateUsage = { navController.navigate("usage") },
                     onTestUploader = { debugVm.triggerUploaderInSeconds(ctx, 10) },
                     onTestUsageUpload = { debugVm.triggerUsageUploadInSeconds(ctx, 10) },
@@ -304,6 +280,8 @@ fun AlarmSettingsScreen(navController: NavController) {
 }
 
 private fun LazyListScope.settingsDebugItems(
+    experimentInfoEntry: ExperimentInfoEntryUiState,
+    onNavigateExperimentInfo: () -> Unit,
     onNavigateUsage: () -> Unit,
     onTestUploader: () -> Unit,
     onTestUsageUpload: () -> Unit,
@@ -317,6 +295,26 @@ private fun LazyListScope.settingsDebugItems(
             style = MaterialTheme.typography.titleSmall,
             color = NextUpThemeTokens.colors.textMuted
         )
+    }
+
+    item {
+        Card(modifier = Modifier.fillMaxWidth()) {
+            ListItem(
+                headlineContent = { Text("실험 정보 입력") },
+                supportingContent = { Text(experimentInfoEntry.supportingText) },
+                trailingContent = {
+                    if (experimentInfoEntry.isCompleted) {
+                        ThrottleOutlinedButton(onClick = onNavigateExperimentInfo) {
+                            Text(experimentInfoEntry.buttonText)
+                        }
+                    } else {
+                        ThrottleButton(onClick = onNavigateExperimentInfo) {
+                            Text(experimentInfoEntry.buttonText)
+                        }
+                    }
+                }
+            )
+        }
     }
 
     item {
