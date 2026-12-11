@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -18,7 +19,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import lab.p4c.nextup.app.ui.components.ThrottleButton
 import lab.p4c.nextup.app.ui.components.ThrottleOutlinedButton
-import lab.p4c.nextup.app.ui.util.clickableThrottle
 import lab.p4c.nextup.core.domain.alarm.model.AlarmSound
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmNameField
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmOptionRow
@@ -39,6 +39,7 @@ fun EditAlarmScreen(
     val t = MaterialTheme.typography
 
     val isMandatory = ui.id == 1
+    var showDeleteConfirmation by rememberSaveable(alarmId) { mutableStateOf(false) }
 
     LaunchedEffect(alarmId) { vm.load(alarmId) }
 
@@ -116,6 +117,32 @@ fun EditAlarmScreen(
             savedState?.remove<Int>("selectedSnoozeInterval")
             savedState?.remove<Int>("selectedSnoozeMaxCount")
         }
+    }
+
+    if (showDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirmation = false },
+            title = { Text("알람 삭제") },
+            text = { Text("정말 삭제하시겠습니까?") },
+            confirmButton = {
+                ThrottleButton(
+                    enabled = !ui.isBusy,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = c.error,
+                        contentColor = c.onError,
+                    ),
+                    onClick = {
+                        showDeleteConfirmation = false
+                        vm.delete { navController.popBackStack() }
+                    },
+                ) { Text("삭제") }
+            },
+            dismissButton = {
+                ThrottleOutlinedButton(
+                    onClick = { showDeleteConfirmation = false },
+                ) { Text("취소") }
+            },
+        )
     }
 
     Scaffold(
@@ -289,26 +316,14 @@ fun EditAlarmScreen(
                     }
 
                     item {
-                        ListItem(
-                            headlineContent = {
-                                Text("알람 삭제", color = c.error)
+                        AlarmOptionRow(
+                            title = "알람 삭제",
+                            enabled = !ui.isBusy,
+                            contentColor = c.error,
+                            onClick = { showDeleteConfirmation = true },
+                            trailingContent = {
+                                Icon(Icons.Default.Delete, contentDescription = null)
                             },
-                            leadingContent = {
-                                Icon(
-                                    imageVector = Icons.Default.Delete,
-                                    contentDescription = "삭제",
-                                    tint = c.error
-                                )
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickableThrottle(
-                                    enabled = !ui.isBusy,
-                                    onClick = { vm.delete { navController.popBackStack() } }
-                                ),
-                            colors = ListItemDefaults.colors(
-                                containerColor = c.surface
-                            )
                         )
                     }
 

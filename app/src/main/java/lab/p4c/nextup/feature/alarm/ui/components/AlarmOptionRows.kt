@@ -1,6 +1,7 @@
 package lab.p4c.nextup.feature.alarm.ui.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -9,6 +10,8 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import lab.p4c.nextup.app.ui.util.clickableThrottle
 
 /**
@@ -29,16 +32,12 @@ fun AlarmOptionRow(
 ) {
     val c = MaterialTheme.colorScheme
 
-    val rowModifier = modifier
-        .fillMaxWidth()
-        .let { base ->
-            if (onClick == null) base
-            else base.clickableThrottle(enabled = enabled, onClick = onClick)
-        }
-
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { Text(subtitle) },
+    AlarmOptionRow(
+        title = title,
+        subtitle = subtitle,
+        modifier = modifier,
+        enabled = enabled,
+        onClick = onClick,
         trailingContent = {
             Switch(
                 checked = checked,
@@ -52,11 +51,40 @@ fun AlarmOptionRow(
                 )
             )
         },
+    )
+}
+
+/** 스위치와 액션 항목이 같은 배경, 높이, 텍스트 정렬을 사용하는 공통 행. */
+@Composable
+fun AlarmOptionRow(
+    title: String,
+    subtitle: String? = null,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onClick: (() -> Unit)? = null,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    trailingContent: (@Composable () -> Unit)? = null,
+) {
+    val c = MaterialTheme.colorScheme
+
+    val rowModifier = modifier
+        .fillMaxWidth()
+        .heightIn(min = 72.dp)
+        .let { base ->
+            if (onClick == null) base
+            else base.clickableThrottle(enabled = enabled, onClick = onClick)
+        }
+
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = if (subtitle == null) null else { { Text(subtitle) } },
+        trailingContent = trailingContent,
         modifier = rowModifier,
         colors = ListItemDefaults.colors(
             containerColor = c.surface,
-            headlineColor = c.onSurface,
-            supportingColor = c.onSurfaceVariant
+            headlineColor = contentColor,
+            supportingColor = c.onSurfaceVariant,
+            trailingIconColor = contentColor,
         )
     )
 }
