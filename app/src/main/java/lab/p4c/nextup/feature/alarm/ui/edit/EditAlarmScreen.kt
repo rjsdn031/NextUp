@@ -288,30 +288,28 @@ fun EditAlarmScreen(
                         )
                     }
 
-                    if (!isMandatory) {
-                        item {
-                            ListItem(
-                                headlineContent = {
-                                    Text("알람 삭제", color = c.error)
-                                },
-                                leadingContent = {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = "삭제",
-                                        tint = c.error
-                                    )
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickableThrottle(
-                                        enabled = !ui.isBusy,
-                                        onClick = { vm.delete { navController.popBackStack() } }
-                                    ),
-                                colors = ListItemDefaults.colors(
-                                    containerColor = c.surface
+                    item {
+                        ListItem(
+                            headlineContent = {
+                                Text("알람 삭제", color = c.error)
+                            },
+                            leadingContent = {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = "삭제",
+                                    tint = c.error
                                 )
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickableThrottle(
+                                    enabled = !ui.isBusy,
+                                    onClick = { vm.delete { navController.popBackStack() } }
+                                ),
+                            colors = ListItemDefaults.colors(
+                                containerColor = c.surface
                             )
-                        }
+                        )
                     }
 
                 }
