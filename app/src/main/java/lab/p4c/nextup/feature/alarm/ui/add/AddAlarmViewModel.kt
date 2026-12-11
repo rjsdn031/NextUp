@@ -15,7 +15,6 @@ import lab.p4c.nextup.core.domain.alarm.model.Alarm
 import lab.p4c.nextup.core.domain.alarm.usecase.UpsertAlarmAndReschedule
 import lab.p4c.nextup.core.common.time.indicesToDays
 import lab.p4c.nextup.core.domain.alarm.model.AlarmSound
-import lab.p4c.nextup.core.domain.alarm.port.AlarmRepository
 import lab.p4c.nextup.core.domain.alarm.service.NextTriggerCalculator
 import java.time.ZoneId
 
@@ -42,9 +41,7 @@ data class AddAlarmUiState(
     val isPreviewing: Boolean = false,
     val isBusy: Boolean = false,
     val errorMessage: String? = null,
-    val nextTriggerText: String? = null,
-
-    val isFirstAlarm: Boolean = false
+    val nextTriggerText: String? = null
 ) {
     val canSave: Boolean =
         !isBusy && hour in 0..23 && minute in 0..59 && label.length <= 30
@@ -57,7 +54,6 @@ sealed interface AddAlarmEvent {
 
 @HiltViewModel
 class AddAlarmViewModel @Inject constructor(
-    private val repo: AlarmRepository,
     private val upsert: UpsertAlarmAndReschedule,
     private val timeProvider: TimeProvider,
     private val nextTrigger: NextTriggerCalculator,
@@ -70,14 +66,7 @@ class AddAlarmViewModel @Inject constructor(
     val events = _events.asSharedFlow()
 
     init {
-        viewModelScope.launch {
-            val existing = repo.getAll()
-            val isFirst = existing.isEmpty()
-
-            _ui.value = _ui.value.copy(isFirstAlarm = isFirst)
-
-            recalcNextTrigger()
-        }
+        recalcNextTrigger()
     }
 
     /* ---------- Update ---------- */
@@ -137,39 +126,26 @@ class AddAlarmViewModel @Inject constructor(
         _ui.value = s.copy(isBusy = true)
 
         try {
-            val existing = repo.getAll()
-            val isFirst = existing.isEmpty()
-
-            val assignedId = if (isFirst) 1 else 0
-
-            val fixed = if (isFirst) {
-                s.copy(
-                    skipHolidays = false,
-                )
-            } else {
-                s
-            }
-
             val alarm = Alarm(
-                id = assignedId,
-                hour = fixed.hour,
-                minute = fixed.minute,
-                days = fixed.repeatDays.indicesToDays(),
-                skipHolidays = fixed.skipHolidays,
+                id = 0,
+                hour = s.hour,
+                minute = s.minute,
+                days = s.repeatDays.indicesToDays(),
+                skipHolidays = s.skipHolidays,
                 enabled = true,
-                sound = fixed.sound,
-                alarmSoundEnabled = fixed.alarmSoundEnabled,
-                volume = fixed.volume.toDouble(),
-                fadeDuration = fixed.fadeSeconds,
-                name = fixed.label,
+                sound = s.sound,
+                alarmSoundEnabled = s.alarmSoundEnabled,
+                volume = s.volume.toDouble(),
+                fadeDuration = s.fadeSeconds,
+                name = s.label,
                 notificationBody = "기상 시간입니다.",
-                loopAudio = fixed.loop,
-                vibration = fixed.vibration,
+                loopAudio = s.loop,
+                vibration = s.vibration,
                 warningNotificationOnKill = true,
                 androidFullScreenIntent = true,
-                snoozeEnabled = fixed.snoozeEnabled,
-                snoozeInterval = fixed.snoozeInterval,
-                maxSnoozeCount = fixed.maxSnoozeCount,
+                snoozeEnabled = s.snoozeEnabled,
+                snoozeInterval = s.snoozeInterval,
+                maxSnoozeCount = s.maxSnoozeCount,
             )
 
             upsert(alarm)

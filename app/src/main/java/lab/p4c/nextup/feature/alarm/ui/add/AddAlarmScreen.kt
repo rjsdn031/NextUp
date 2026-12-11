@@ -136,12 +136,10 @@ fun AddAlarmScreen(
                         .padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    if (!ui.isFirstAlarm) {
-                        ThrottleOutlinedButton(
-                            modifier = Modifier.weight(1f),
-                            onClick = { navController.popBackStack() }
-                        ) { Text("취소") }
-                    }
+                    ThrottleOutlinedButton(
+                        modifier = Modifier.weight(1f),
+                        onClick = { navController.popBackStack() }
+                    ) { Text("취소") }
 
                     ThrottleButton(
                         modifier = Modifier.weight(1f),
@@ -191,16 +189,14 @@ fun AddAlarmScreen(
                     )
                 }
 
-                if (!ui.isFirstAlarm) {
-                    item {
-                        AlarmOptionRow(
-                            title = "공휴일엔 알람 끄기",
-                            subtitle = if (ui.skipHolidays) "사용" else "사용 안 함",
-                            checked = ui.skipHolidays,
-                            enabled = !ui.isBusy,
-                            onCheckedChange = vm::toggleSkipHolidays
-                        )
-                    }
+                item {
+                    AlarmOptionRow(
+                        title = "공휴일엔 알람 끄기",
+                        subtitle = if (ui.skipHolidays) "사용" else "사용 안 함",
+                        checked = ui.skipHolidays,
+                        enabled = !ui.isBusy,
+                        onCheckedChange = vm::toggleSkipHolidays
+                    )
                 }
 
                 item {

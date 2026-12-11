@@ -1,6 +1,5 @@
 package lab.p4c.nextup.feature.alarm.ui.edit
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -38,7 +36,6 @@ fun EditAlarmScreen(
     val c = MaterialTheme.colorScheme
     val t = MaterialTheme.typography
 
-    val isMandatory = ui.id == 1
     var showDeleteConfirmation by rememberSaveable(alarmId) { mutableStateOf(false) }
 
     LaunchedEffect(alarmId) { vm.load(alarmId) }
@@ -73,8 +70,6 @@ fun EditAlarmScreen(
             savedState?.remove<String>("selectedSoundTitle")
         }
     }
-
-    val context = LocalContext.current
 
     BackHandler(enabled = true) {
         navController.popBackStack()
@@ -229,25 +224,14 @@ fun EditAlarmScreen(
                         )
                     }
 
-                    if (!isMandatory) {
-                        item {
-                            AlarmOptionRow(
-                                title = "공휴일엔 알람 끄기",
-                                subtitle = if (ui.skipHolidays) "사용" else "사용 안 함",
-                                checked = ui.skipHolidays,
-                                enabled = !ui.isBusy,
-                                onCheckedChange = { checked ->
-                                    val ok = vm.toggleSkipHolidays(checked)
-                                    if (!ok) {
-                                        Toast.makeText(
-                                            context,
-                                            "필수 알람은 공휴일 설정을 변경할 수 없습니다",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-                                }
-                            )
-                        }
+                    item {
+                        AlarmOptionRow(
+                            title = "공휴일엔 알람 끄기",
+                            subtitle = if (ui.skipHolidays) "사용" else "사용 안 함",
+                            checked = ui.skipHolidays,
+                            enabled = !ui.isBusy,
+                            onCheckedChange = vm::toggleSkipHolidays
+                        )
                     }
 
                     item {

@@ -95,8 +95,6 @@ class EditAlarmViewModel @Inject constructor(
         }
     }
 
-    private fun isMandatoryAlarm(): Boolean = _ui.value.id == 1
-
     fun updateTime(h: Int, m: Int) {
         _ui.value = _ui.value.copy(hour = h, minute = m); recalcNextTrigger()
     }
@@ -111,11 +109,9 @@ class EditAlarmViewModel @Inject constructor(
     }
 
 
-    fun toggleSkipHolidays(b: Boolean): Boolean {
-        if (isMandatoryAlarm()) return false
+    fun toggleSkipHolidays(b: Boolean) {
         _ui.value = _ui.value.copy(skipHolidays = b)
         recalcNextTrigger()
-        return true
     }
 
     fun toggleAlarmSound(enabled: Boolean) {
