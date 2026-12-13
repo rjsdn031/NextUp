@@ -189,15 +189,7 @@ fun AddAlarmScreen(
                     )
                 }
 
-                item {
-                    AlarmOptionRow(
-                        title = "공휴일엔 알람 끄기",
-                        subtitle = if (ui.skipHolidays) "사용" else "사용 안 함",
-                        checked = ui.skipHolidays,
-                        enabled = !ui.isBusy,
-                        onCheckedChange = vm::toggleSkipHolidays
-                    )
-                }
+                // TODO: 공휴일 판별 구현 후 설정 항목 복원.
 
                 item {
                     AlarmNameField(
