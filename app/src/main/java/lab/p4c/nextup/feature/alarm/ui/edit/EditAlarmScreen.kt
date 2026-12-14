@@ -14,9 +14,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
 import lab.p4c.nextup.app.ui.components.ThrottleButton
 import lab.p4c.nextup.app.ui.components.ThrottleOutlinedButton
+import lab.p4c.nextup.app.ui.util.navigateFrom
+import lab.p4c.nextup.app.ui.util.popBackStackFrom
 import lab.p4c.nextup.core.domain.alarm.model.AlarmSound
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmNameField
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmOptionRow
@@ -35,6 +38,7 @@ fun EditAlarmScreen(
 
     val c = MaterialTheme.colorScheme
     val t = MaterialTheme.typography
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     var showDeleteConfirmation by rememberSaveable(alarmId) { mutableStateOf(false) }
 
@@ -72,7 +76,7 @@ fun EditAlarmScreen(
     }
 
     BackHandler(enabled = true) {
-        navController.popBackStack()
+        navController.popBackStackFrom(lifecycle)
     }
 
     var labelField by remember(ui.label) {
@@ -128,7 +132,7 @@ fun EditAlarmScreen(
                     ),
                     onClick = {
                         showDeleteConfirmation = false
-                        vm.delete { navController.popBackStack() }
+                        vm.delete { navController.popBackStackFrom(lifecycle) }
                     },
                 ) { Text("삭제") }
             },
@@ -156,7 +160,7 @@ fun EditAlarmScreen(
                 ) {
                     ThrottleOutlinedButton(
                         modifier = Modifier.weight(1f),
-                        onClick = { navController.popBackStack() }
+                        onClick = { navController.popBackStackFrom(lifecycle) }
                     ) { Text("취소") }
 
                     ThrottleButton(
@@ -165,7 +169,7 @@ fun EditAlarmScreen(
                         onClick = {
                             vm.updateLabel(labelField.text)
                             vm.save { success ->
-                                if (success) navController.popBackStack()
+                                if (success) navController.popBackStackFrom(lifecycle)
                             }
                         }
                     ) {
@@ -243,7 +247,7 @@ fun EditAlarmScreen(
                             checked = ui.alarmSoundEnabled,
                             onCheckedChange = vm::toggleAlarmSound,
                             onClick = if (ui.alarmSoundEnabled) {
-                                { navController.navigate("alarm/sound-picker") }
+                                { navController.navigateFrom(lifecycle, "alarm/sound-picker") }
                             } else null,
                             enabled = !ui.isBusy
                         )
@@ -284,7 +288,7 @@ fun EditAlarmScreen(
                                     savedState?.set("snoozeInitialEnabled", true)
                                     savedState?.set("snoozeInitialInterval", ui.snoozeInterval)
                                     savedState?.set("snoozeInitialMaxCount", ui.maxSnoozeCount)
-                                    navController.navigate("alarm/snooze-picker")
+                                    navController.navigateFrom(lifecycle, "alarm/snooze-picker")
                                 }
                             },
                             enabled = !ui.isBusy

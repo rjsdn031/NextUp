@@ -15,6 +15,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
 import lab.p4c.nextup.app.ui.theme.NextUpThemeTokens
+import lab.p4c.nextup.app.ui.util.navigateFrom
 import lab.p4c.nextup.feature.usage.ui.components.PermissionCard
 import lab.p4c.nextup.feature.usage.ui.components.UsageRowItem
 
@@ -95,7 +96,8 @@ fun UsageStatsScreen(
                             onClick = {
                                 val startMs = ui.windowStartMs
                                 val endMs = ui.windowEndMs
-                                navController.navigate(
+                                navController.navigateFrom(
+                                    owner.lifecycle,
                                     "usage/detail/${row.packageName}?startMs=$startMs&endMs=$endMs"
                                 )
                             }

@@ -1,6 +1,11 @@
 package lab.p4c.nextup.app.ui
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.integerResource
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -8,6 +13,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.navigation
 import androidx.navigation.navDeepLink
+import lab.p4c.nextup.R
+import lab.p4c.nextup.app.ui.util.canNavigateFrom
+import lab.p4c.nextup.app.ui.util.popBackStackFrom
 import lab.p4c.nextup.core.domain.alarm.model.AlarmSound
 import lab.p4c.nextup.feature.alarm.ui.list.AlarmListScreen
 import lab.p4c.nextup.feature.alarm.ui.add.AddAlarmScreen
@@ -39,10 +47,18 @@ private object Routes {
 @Composable
 fun AppRoot() {
     val navController = rememberNavController()
+    val transitionDurationMillis = integerResource(R.integer.nextup_motion_duration_medium2)
+    val transitionSpec = remember(transitionDurationMillis) {
+        tween<Float>(durationMillis = transitionDurationMillis)
+    }
 
     NavHost(
         navController = navController,
-        startDestination = Routes.ALARMLIST
+        startDestination = Routes.ALARMLIST,
+        enterTransition = { fadeIn(animationSpec = transitionSpec) },
+        exitTransition = { fadeOut(animationSpec = transitionSpec) },
+        popEnterTransition = { fadeIn(animationSpec = transitionSpec) },
+        popExitTransition = { fadeOut(animationSpec = transitionSpec) },
     ) {
         composable(Routes.ALARMLIST) {
             AlarmListScreen(navController = navController)
@@ -50,9 +66,10 @@ fun AppRoot() {
         composable(Routes.ADD) {
             AddAlarmScreen(navController = navController)
         }
-        composable(Routes.SOUND_PICKER) {
+        composable(Routes.SOUND_PICKER) { entry ->
             AlarmSoundPickerRoute(
                 onSelect = { sound, title ->
+                    if (!navController.canNavigateFrom(entry.lifecycle)) return@AlarmSoundPickerRoute
                     val prev = navController.previousBackStackEntry ?: return@AlarmSoundPickerRoute
                     val handle = prev.savedStateHandle
 
@@ -75,7 +92,7 @@ fun AppRoot() {
 
                     handle["selectedSoundTitle"] = title
 
-                    navController.popBackStack()
+                    navController.popBackStackFrom(entry.lifecycle)
                 }
             )
         }
@@ -85,8 +102,8 @@ fun AppRoot() {
         composable(Routes.SETTINGS) {
             AlarmSettingsScreen(navController)
         }
-        composable(Routes.TARGET_SETTINGS) {
-            BlockTargetSettingsRoute(onBack = { navController.popBackStack() })
+        composable(Routes.TARGET_SETTINGS) { entry ->
+            BlockTargetSettingsRoute(onBack = { navController.popBackStackFrom(entry.lifecycle) })
         }
         composable(Routes.EXPERIMENT_INFO) {
             ExperimentInfoScreen(navController)
@@ -102,11 +119,9 @@ fun AppRoot() {
         composable(
             route = Routes.GOAL,
             deepLinks = listOf(navDeepLink { uriPattern = "app://nextup/goal" }),
-        ) {
+        ) { entry ->
             GoalScreen(onBack = {
-                if (!navController.popBackStack()) {
-                    navController.navigate(Routes.ALARMLIST) { launchSingleTop = true }
-                }
+                navController.popBackStackFrom(entry.lifecycle, fallbackRoute = Routes.ALARMLIST)
             })
         }
 
@@ -125,9 +140,9 @@ fun AppRoot() {
                     navArgument("startMs") { type = NavType.StringType },
                     navArgument("endMs") { type = NavType.StringType }
                 )
-            ) {
+            ) { entry ->
                 UsageDetailRoute(
-                    onBack = { navController.popBackStack() }
+                    onBack = { navController.popBackStackFrom(entry.lifecycle) }
                 )
             }
         }

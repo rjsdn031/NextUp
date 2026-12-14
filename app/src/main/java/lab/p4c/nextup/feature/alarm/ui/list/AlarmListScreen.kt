@@ -21,8 +21,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
 import lab.p4c.nextup.app.ui.util.clickableThrottle
+import lab.p4c.nextup.app.ui.util.navigateFrom
 import lab.p4c.nextup.core.common.time.dayOfWeekToKor
 import lab.p4c.nextup.core.common.time.formatTimeOfDay
 import lab.p4c.nextup.core.domain.alarm.model.Alarm
@@ -41,6 +43,7 @@ fun AlarmListScreen(
     val alarmsState by vm.alarms.collectAsStateWithLifecycle()
     val now by vm.now.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     val c = MaterialTheme.colorScheme
 
@@ -49,24 +52,24 @@ fun AlarmListScreen(
     Scaffold(
         containerColor = c.background,
         contentColor = c.onBackground,
-        topBar = { AlarmTopBar(onMenuClick = { navController.navigate("settings") }) },
+        topBar = { AlarmTopBar(onMenuClick = { navController.navigateFrom(lifecycle, "settings") }) },
         bottomBar = {
             GoalLinkSection(
-                onClick = { navController.navigate("goal") }
+                onClick = { navController.navigateFrom(lifecycle, "goal") }
             )
         },
         floatingActionButton = {
             AlarmFAB(
                 onClick = {
                     if (vm.canOpenAddAlarm()) {
-                        navController.navigate("add")
+                        navController.navigateFrom(lifecycle, "add")
                     } else {
                         Toast.makeText(
                             ctx,
                             "알람 추가를 위해 ‘정확한 알람’ 권한이 필요합니다",
                             Toast.LENGTH_SHORT
                         ).show()
-                        navController.navigate("settings")
+                        navController.navigateFrom(lifecycle, "settings")
                     }
                 }
             )
@@ -108,7 +111,7 @@ fun AlarmListScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickableThrottle { navController.navigate("edit/${alarm.id}") }
+                            .clickableThrottle { navController.navigateFrom(lifecycle, "edit/${alarm.id}") }
                     ) {
                         AlarmTile(
                             time = timeText,

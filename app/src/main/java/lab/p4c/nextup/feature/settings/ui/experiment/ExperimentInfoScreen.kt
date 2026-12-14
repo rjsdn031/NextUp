@@ -26,9 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
 import lab.p4c.nextup.app.ui.components.ThrottleButton
 import lab.p4c.nextup.app.ui.components.ThrottleIconButton
+import lab.p4c.nextup.app.ui.util.popBackStackFrom
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,6 +41,7 @@ fun ExperimentInfoScreen(
     val info by vm.info.collectAsState()
     val uiState by vm.uiState.collectAsState()
     val userId by vm.userId.collectAsState()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     var name by remember { mutableStateOf("") }
     var age by remember { mutableStateOf("") }
@@ -82,7 +85,7 @@ fun ExperimentInfoScreen(
             CenterAlignedTopAppBar(
                 title = { Text("실험 정보 입력") },
                 navigationIcon = {
-                    ThrottleIconButton(onClick = { navController.popBackStack() }) {
+                    ThrottleIconButton(onClick = { navController.popBackStackFrom(lifecycle) }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = null

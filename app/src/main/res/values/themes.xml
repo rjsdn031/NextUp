@@ -4,6 +4,7 @@
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@style/Animation.NextUp</item>
         <!-- 필요 시 네비게이션바 색 지정 등 추가 가능
         <item name="android:navigationBarColor">@android:color/black</item>
         -->
@@ -13,6 +14,6 @@
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowNoTitle">true</item>
-        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowAnimationStyle">@style/Animation.NextUp</item>
     </style>
 </resources>

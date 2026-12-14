@@ -27,6 +27,8 @@ import lab.p4c.nextup.app.ui.components.ThrottleIconButton
 import lab.p4c.nextup.app.ui.components.ThrottleOutlinedButton
 import lab.p4c.nextup.app.ui.theme.NextUpThemeTokens
 import lab.p4c.nextup.app.ui.util.clickableThrottle
+import lab.p4c.nextup.app.ui.util.navigateFrom
+import lab.p4c.nextup.app.ui.util.popBackStackFrom
 import lab.p4c.nextup.feature.settings.ui.debug.SettingsDebugUiEvent
 import lab.p4c.nextup.feature.settings.ui.debug.SettingsDebugViewModel
 import lab.p4c.nextup.platform.permission.AccessibilityPermission
@@ -109,7 +111,7 @@ fun AlarmSettingsScreen(navController: NavController) {
             CenterAlignedTopAppBar(
                 title = { Text("설정") },
                 navigationIcon = {
-                    ThrottleIconButton(onClick = { navController.popBackStack() }) {
+                    ThrottleIconButton(onClick = { navController.popBackStackFrom(lifecycleOwner.lifecycle) }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로")
                     }
                 },
@@ -226,7 +228,7 @@ fun AlarmSettingsScreen(navController: NavController) {
                         supportingContent = { Text("알람 해제 후 오버레이로 차단할 앱을 선택하세요") },
                         trailingContent = {
                             ThrottleButton(
-                                onClick = { navController.navigate("blockTargets") }
+                                onClick = { navController.navigateFrom(lifecycleOwner.lifecycle, "blockTargets") }
                             ) {
                                 Text("설정")
                             }
@@ -238,8 +240,8 @@ fun AlarmSettingsScreen(navController: NavController) {
             if (isAdminMode) {
                 settingsDebugItems(
                     experimentInfoEntry = settingsUi.experimentInfoEntry,
-                    onNavigateExperimentInfo = { navController.navigate("experimentInfo") },
-                    onNavigateUsage = { navController.navigate("usage") },
+                    onNavigateExperimentInfo = { navController.navigateFrom(lifecycleOwner.lifecycle, "experimentInfo") },
+                    onNavigateUsage = { navController.navigateFrom(lifecycleOwner.lifecycle, "usage") },
                     isExportingDebugData = isExportingDebugData,
                     onExportDebugData = { debugVm.exportDebugData() },
                 )

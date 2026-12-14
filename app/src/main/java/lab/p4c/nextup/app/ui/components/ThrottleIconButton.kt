@@ -7,8 +7,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import lab.p4c.nextup.app.ui.util.ClickThrottle
-import lab.p4c.nextup.app.ui.util.clickableThrottle
+import lab.p4c.nextup.app.ui.util.rememberThrottledClick
 
 @Composable
 fun ThrottleIconButton(
@@ -20,10 +19,7 @@ fun ThrottleIconButton(
     content: @Composable () -> Unit
 ) {
     IconButton(
-        onClick = {
-            if (enabled && ClickThrottle.allow())
-                onClick()
-        },
+        onClick = rememberThrottledClick(onClick, enabled),
         modifier = modifier,
         enabled = enabled,
         colors = colors,

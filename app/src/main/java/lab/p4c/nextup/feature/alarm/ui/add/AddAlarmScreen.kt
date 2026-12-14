@@ -14,9 +14,12 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
 import lab.p4c.nextup.app.ui.components.ThrottleButton
 import lab.p4c.nextup.app.ui.components.ThrottleOutlinedButton
+import lab.p4c.nextup.app.ui.util.navigateFrom
+import lab.p4c.nextup.app.ui.util.popBackStackFrom
 import lab.p4c.nextup.core.domain.alarm.model.AlarmSound
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmNameField
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmOptionRow
@@ -33,6 +36,7 @@ fun AddAlarmScreen(
     val ui by vm.ui.collectAsStateWithLifecycle()
     val c = MaterialTheme.colorScheme
     val t = MaterialTheme.typography
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     val savedState = navController.currentBackStackEntry?.savedStateHandle
 
@@ -108,7 +112,7 @@ fun AddAlarmScreen(
     LaunchedEffect(Unit) {
         vm.events.collect { event ->
             when (event) {
-                is AddAlarmEvent.Saved -> navController.popBackStack()
+                is AddAlarmEvent.Saved -> navController.popBackStackFrom(lifecycle)
                 is AddAlarmEvent.SaveFailed -> {}
             }
         }
@@ -138,7 +142,7 @@ fun AddAlarmScreen(
                 ) {
                     ThrottleOutlinedButton(
                         modifier = Modifier.weight(1f),
-                        onClick = { navController.popBackStack() }
+                        onClick = { navController.popBackStackFrom(lifecycle) }
                     ) { Text("취소") }
 
                     ThrottleButton(
@@ -208,7 +212,7 @@ fun AddAlarmScreen(
                         enabled = !ui.isBusy,
                         onCheckedChange = vm::toggleAlarmSound,
                         onClick = if (ui.alarmSoundEnabled) {
-                            { navController.navigate("alarm/sound-picker") }
+                            { navController.navigateFrom(lifecycle, "alarm/sound-picker") }
                         } else null
                     )
                 }
@@ -250,7 +254,7 @@ fun AddAlarmScreen(
                                 savedState?.set("snoozeInitialEnabled", true)
                                 savedState?.set("snoozeInitialInterval", ui.snoozeInterval)
                                 savedState?.set("snoozeInitialMaxCount", ui.maxSnoozeCount)
-                                navController.navigate("alarm/snooze-picker")
+                                navController.navigateFrom(lifecycle, "alarm/snooze-picker")
                             }
                         }
                     )

@@ -10,7 +10,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import lab.p4c.nextup.app.ui.util.ClickThrottle
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
+import lab.p4c.nextup.app.ui.util.rememberThrottledClick
 
 @Composable
 fun ThrottleFloatingActionButton(
@@ -25,12 +27,8 @@ fun ThrottleFloatingActionButton(
     content: @Composable () -> Unit
 ) {
     FloatingActionButton(
-        onClick = {
-            if (enabled && ClickThrottle.allow()) {
-                onClick()
-            }
-        },
-        modifier = modifier,
+        onClick = rememberThrottledClick(onClick, enabled),
+        modifier = modifier.semantics { if (!enabled) disabled() },
         shape = shape,
         containerColor = containerColor,
         contentColor = contentColor,

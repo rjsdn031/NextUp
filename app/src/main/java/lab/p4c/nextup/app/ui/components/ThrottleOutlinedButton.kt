@@ -14,7 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
-import lab.p4c.nextup.app.ui.util.ClickThrottle
+import lab.p4c.nextup.app.ui.util.rememberThrottledClick
 
 @Composable
 fun ThrottleOutlinedButton(
@@ -38,11 +38,7 @@ fun ThrottleOutlinedButton(
     content: @Composable RowScope.() -> Unit
 ) {
     OutlinedButton(
-        onClick = {
-            if (enabled && ClickThrottle.allow()) {
-                onClick()
-            }
-        },
+        onClick = rememberThrottledClick(onClick, enabled),
         enabled = enabled,
         modifier = modifier,
         shape = shape,
