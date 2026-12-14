@@ -79,7 +79,7 @@ fun EditAlarmScreen(
         navController.popBackStackFrom(lifecycle)
     }
 
-    var labelField by remember(ui.label) {
+    var labelField by rememberSaveable(alarmId, ui.label, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(ui.label))
     }
 

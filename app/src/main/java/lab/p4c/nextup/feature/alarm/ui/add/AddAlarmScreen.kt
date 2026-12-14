@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -71,7 +72,7 @@ fun AddAlarmScreen(
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
 
-    var labelField by remember(ui.label) {
+    var labelField by rememberSaveable(ui.label, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(ui.label))
     }
 
