@@ -17,7 +17,7 @@ import javax.inject.Inject
  * Contract:
  * - Persistence (including deduplication and id assignment) is delegated to [AlarmRepository].
  * - If the persisted alarm is enabled, compute the next trigger instant via [NextTriggerCalculator].
- * - Cancel any previous schedule for the alarm id, then schedule the computed next trigger.
+ * - Cancel schedules for deleted duplicates and the persisted alarm before rescheduling.
  *
  * Time contract:
  * - Scheduling uses UTC epoch millis returned from [NextTriggerCalculator.computeUtcMillis].
@@ -34,10 +34,10 @@ class UpsertAlarmAndReschedule @Inject constructor(
     suspend operator fun invoke(alarm: Alarm) = withContext(Dispatchers.IO) {
         val result = repo.upsert(alarm)
         val persisted = result.alarm
+        val idsToCancel = result.deletedIds + persisted.id
 
         try {
-            // Always clear any previous schedule for consistency.
-            scheduler.cancel(persisted.id)
+            idsToCancel.forEach(scheduler::cancel)
 
             if (!persisted.enabled) return@withContext
 
@@ -53,8 +53,10 @@ class UpsertAlarmAndReschedule @Inject constructor(
             withContext(NonCancellable) {
                 runCatching { repo.setEnabled(persisted.id, false) }
                     .exceptionOrNull()?.let(e::addSuppressed)
-                runCatching { scheduler.cancel(persisted.id) }
-                    .exceptionOrNull()?.let(e::addSuppressed)
+                idsToCancel.forEach { id ->
+                    runCatching { scheduler.cancel(id) }
+                        .exceptionOrNull()?.let { if (it !== e) e.addSuppressed(it) }
+                }
             }
             throw e
         }

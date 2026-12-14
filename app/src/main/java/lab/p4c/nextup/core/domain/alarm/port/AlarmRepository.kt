@@ -22,7 +22,9 @@ interface AlarmRepository {
 
     data class UpsertResult(
         val alarm: Alarm,
-        val created: Boolean
+        val created: Boolean,
+        /** IDs removed by deduplication whose system reservations must be cancelled. */
+        val deletedIds: List<Int> = emptyList(),
     )
     /**
      * Observes all alarms as a stream.

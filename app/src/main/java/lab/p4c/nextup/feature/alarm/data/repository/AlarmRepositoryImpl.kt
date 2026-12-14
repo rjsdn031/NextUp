@@ -44,7 +44,8 @@ class AlarmRepositoryImpl @Inject constructor(
         val persisted = alarm.copy(id = result.id)
         return AlarmRepository.UpsertResult(
             alarm = persisted,
-            created = result.created
+            created = result.created,
+            deletedIds = result.deletedIds,
         )
     }
 

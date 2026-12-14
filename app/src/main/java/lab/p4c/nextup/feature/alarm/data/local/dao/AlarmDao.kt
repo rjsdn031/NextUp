@@ -61,7 +61,7 @@ interface AlarmDao {
      * - Otherwise keep [incoming.id].
      * - After persistence, delete all other duplicates except the persisted id.
      *
-     * @return persisted id and whether it was created.
+     * @return persisted id, whether it was created, and deleted duplicate ids for schedule cleanup.
      */
     @Transaction
     suspend fun upsertDedup(incoming: AlarmEntity): UpsertDedupResult {
@@ -88,12 +88,10 @@ interface AlarmDao {
             if (rows == 0) insert(toSave).toInt() to true else toSave.id to false
         }
 
-        if (duplicates.isNotEmpty()) {
-            val toDelete = duplicates.map { it.id }.filterNot { it == persistedId }
-            if (toDelete.isNotEmpty()) deleteByIds(toDelete)
-        }
+        val deletedIds = duplicates.map { it.id }.filterNot { it == persistedId }
+        if (deletedIds.isNotEmpty()) deleteByIds(deletedIds)
 
-        return UpsertDedupResult(id = persistedId, created = created)
+        return UpsertDedupResult(id = persistedId, created = created, deletedIds = deletedIds)
     }
 
     @Transaction
@@ -105,6 +103,7 @@ interface AlarmDao {
 
     data class UpsertDedupResult(
         val id: Int,
-        val created: Boolean
+        val created: Boolean,
+        val deletedIds: List<Int> = emptyList(),
     )
 }
