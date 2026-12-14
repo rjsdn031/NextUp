@@ -1,6 +1,6 @@
 <resources>
-    <!-- Material duration Medium2, shared by Compose and Activity XML transitions. -->
-    <integer name="nextup_motion_duration_medium2">300</integer>
+    <!-- Material duration Medium3, shared by Compose and Activity XML transitions. -->
+    <integer name="nextup_motion_duration_medium3">350</integer>
 
     <style name="Animation.NextUp" parent="@android:style/Animation.Activity">
         <item name="android:activityOpenEnterAnimation">@anim/nextup_fade_in</item>

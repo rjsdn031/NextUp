@@ -1,5 +1,6 @@
 package lab.p4c.nextup.app.ui
 
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -47,9 +48,9 @@ private object Routes {
 @Composable
 fun AppRoot() {
     val navController = rememberNavController()
-    val transitionDurationMillis = integerResource(R.integer.nextup_motion_duration_medium2)
+    val transitionDurationMillis = integerResource(R.integer.nextup_motion_duration_medium3)
     val transitionSpec = remember(transitionDurationMillis) {
-        tween<Float>(durationMillis = transitionDurationMillis)
+        tween<Float>(durationMillis = transitionDurationMillis, easing = LinearEasing)
     }
 
     NavHost(
