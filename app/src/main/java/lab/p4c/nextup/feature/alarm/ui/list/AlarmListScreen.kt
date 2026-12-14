@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -25,7 +26,7 @@ import lab.p4c.nextup.app.ui.util.clickableThrottle
 import lab.p4c.nextup.core.common.time.dayOfWeekToKor
 import lab.p4c.nextup.core.common.time.formatTimeOfDay
 import lab.p4c.nextup.core.domain.alarm.model.Alarm
-import lab.p4c.nextup.feature.alarm.ui.components.AlarmAddTile
+import lab.p4c.nextup.feature.alarm.ui.components.AlarmFAB
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmHeader
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmTile
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmTopBar
@@ -54,6 +55,23 @@ fun AlarmListScreen(
                 onClick = { navController.navigate("goal") }
             )
         },
+        floatingActionButton = {
+            AlarmFAB(
+                onClick = {
+                    if (vm.canOpenAddAlarm()) {
+                        navController.navigate("add")
+                    } else {
+                        Toast.makeText(
+                            ctx,
+                            "알람 추가를 위해 ‘정확한 알람’ 권한이 필요합니다",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        navController.navigate("settings")
+                    }
+                }
+            )
+        },
+        floatingActionButtonPosition = FabPosition.End,
     ) { padding ->
         Column(
             modifier = Modifier
@@ -72,31 +90,17 @@ fun AlarmListScreen(
 
             AlarmHeader(now = now, nextAlarmMessage = nextMessage)
             LazyColumn(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 32.dp),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    top = 32.dp,
+                    end = 16.dp,
+                    bottom = 96.dp,
+                ),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
             ) {
-                if (alarms.isEmpty()) {
-                    item(key = "add") {
-                        AlarmAddTile(
-                            onClick = {
-                                if (vm.canOpenAddAlarm()) {
-                                    navController.navigate("add")
-                                } else {
-                                    Toast.makeText(
-                                        ctx,
-                                        "알람 추가를 위해 ‘정확한 알람’ 권한이 필요합니다",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                    navController.navigate("settings")
-                                }
-                            }
-                        )
-                    }
-                }
-
                 itemsIndexed(alarms, key = { _, a -> a.id }) { _, alarm ->
                     val timeText = formatTimeOfDay(alarm.hour, alarm.minute)
                     val days = alarm.days.map { dayOfWeekToKor(it) }
@@ -116,6 +120,5 @@ fun AlarmListScreen(
                 }
             }
         }
-        // TODO: Add Delete Update는 List화면에서 조작이 이뤄지지 않는다. 수정 요망
     }
 }
