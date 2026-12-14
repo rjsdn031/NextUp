@@ -20,7 +20,9 @@ fun AlarmNameField(
 
     OutlinedTextField(
         value = value,
-        onValueChange = onValueChange,
+        onValueChange = { proposed ->
+            onValueChange(limitAlarmNameInput(value, proposed))
+        },
         label = { Text("알람 이름", color = c.onSurfaceVariant, style = t.labelLarge) },
         singleLine = true,
         modifier = modifier.fillMaxWidth(),
