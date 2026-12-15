@@ -26,7 +26,6 @@ import lab.p4c.nextup.platform.permission.ExactAlarmPermission
 import lab.p4c.nextup.platform.permission.MicrophonePermission
 import lab.p4c.nextup.platform.permission.NotificationPermission
 import lab.p4c.nextup.platform.permission.OverlayPermission
-import lab.p4c.nextup.platform.permission.UsageAccessPermission
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,7 +36,6 @@ fun AlarmSettingsScreen(navController: NavController) {
     var exactGranted by remember { mutableStateOf(ExactAlarmPermission.canSchedule(ctx)) }
     var overlayGranted by remember { mutableStateOf(OverlayPermission.canDraw(ctx)) }
     var a11yEnabled by remember { mutableStateOf(AccessibilityPermission.isEnabled(ctx)) }
-    var usageGranted by remember { mutableStateOf(UsageAccessPermission.isGranted(ctx)) }
     var notifGranted by remember { mutableStateOf(NotificationPermission.isGranted(ctx)) }
     var batteryIgnored by remember { mutableStateOf(BatteryOptimizationPermission.isIgnoring(ctx)) }
     var micGranted by remember { mutableStateOf(MicrophonePermission.isGranted(ctx)) }
@@ -50,7 +48,6 @@ fun AlarmSettingsScreen(navController: NavController) {
                 exactGranted = ExactAlarmPermission.canSchedule(ctx)
                 overlayGranted = OverlayPermission.canDraw(ctx)
                 a11yEnabled = AccessibilityPermission.isEnabled(ctx)
-                usageGranted = UsageAccessPermission.isGranted(ctx)
                 notifGranted = NotificationPermission.isGranted(ctx)
                 batteryIgnored = BatteryOptimizationPermission.isIgnoring(ctx)
                 micGranted = MicrophonePermission.isGranted(ctx)
@@ -106,16 +103,6 @@ fun AlarmSettingsScreen(navController: NavController) {
                     grantedText = "활성화됨",
                     deniedText = "비활성화됨 (차단 기능 사용 시 필요)",
                     onClick = { AccessibilityPermission.openSettings(ctx) }
-                )
-            }
-
-            item {
-                PermissionCard(
-                    title = "사용량 접근",
-                    granted = usageGranted,
-                    grantedText = "허용됨",
-                    deniedText = "앱 사용 감지를 위해 필요",
-                    onClick = { UsageAccessPermission.request(ctx) }
                 )
             }
 

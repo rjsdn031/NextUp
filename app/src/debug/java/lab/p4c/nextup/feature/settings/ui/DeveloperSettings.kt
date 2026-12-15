@@ -22,7 +22,6 @@ import lab.p4c.nextup.app.ui.components.ThrottleButton
 import lab.p4c.nextup.app.ui.components.ThrottleIconButton
 import lab.p4c.nextup.app.ui.components.ThrottleOutlinedButton
 import lab.p4c.nextup.app.ui.theme.NextUpThemeTokens
-import lab.p4c.nextup.app.ui.util.clickableThrottle
 import lab.p4c.nextup.app.ui.util.navigateFrom
 import lab.p4c.nextup.app.ui.util.rememberDebuggerConnected
 import lab.p4c.nextup.feature.settings.ui.debug.SettingsDebugUiEvent
@@ -93,7 +92,6 @@ internal fun rememberDeveloperSettingsContent(navController: NavController): Dev
                 settingsDebugItems(
                     experimentInfoEntry = settingsUi.experimentInfoEntry,
                     onNavigateExperimentInfo = { navController.navigateFrom(lifecycleOwner.lifecycle, "experimentInfo") },
-                    onNavigateUsage = { navController.navigateFrom(lifecycleOwner.lifecycle, "usage") },
                     isExportingDebugData = isExportingDebugData,
                     onExportDebugData = { debugVm.exportDebugData() },
                 )
@@ -123,7 +121,6 @@ internal fun rememberDeveloperSettingsContent(navController: NavController): Dev
 private fun LazyListScope.settingsDebugItems(
     experimentInfoEntry: ExperimentInfoEntryUiState,
     onNavigateExperimentInfo: () -> Unit,
-    onNavigateUsage: () -> Unit,
     isExportingDebugData: Boolean,
     onExportDebugData: () -> Unit,
 ) {
@@ -205,15 +202,6 @@ private fun LazyListScope.settingsDebugItems(
         }
     }
 
-    item {
-        Card(modifier = Modifier.fillMaxWidth()) {
-            ListItem(
-                headlineContent = { Text("사용량 통계 화면") },
-                supportingContent = { Text("usage 화면으로 이동") },
-                modifier = Modifier.clickableThrottle { onNavigateUsage() }
-            )
-        }
-    }
 }
 
 @Composable

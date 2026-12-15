@@ -18,9 +18,6 @@ class AndroidPermissionChecker @Inject constructor(
     override fun hasOverlay(): Boolean =
         OverlayPermission.canDraw(context)
 
-    override fun hasUsageAccess(): Boolean =
-        UsageAccessPermission.isGranted(context)
-
     override fun hasNotification(): Boolean =
         NotificationPermission.isGranted(context)
 

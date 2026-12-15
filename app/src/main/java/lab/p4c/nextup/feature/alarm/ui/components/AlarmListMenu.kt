@@ -8,7 +8,6 @@ fun AlarmListMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
     onNavigateSettings: () -> Unit,
-    onNavigateUsage: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
     val t = MaterialTheme.typography
@@ -26,13 +25,5 @@ fun AlarmListMenu(
             colors = MenuDefaults.itemColors()
         )
 
-        DropdownMenuItem(
-            text = { Text("앱 사용 통계", style = t.bodyLarge, color = c.onSurface) },
-            onClick = {
-                onDismiss()
-                onNavigateUsage()
-            },
-            colors = MenuDefaults.itemColors()
-        )
     }
 }

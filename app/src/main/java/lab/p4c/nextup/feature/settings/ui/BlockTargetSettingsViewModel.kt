@@ -14,8 +14,6 @@ import kotlinx.coroutines.withContext
 import lab.p4c.nextup.core.domain.blocking.port.BlockTargetRepository
 import lab.p4c.nextup.feature.settings.infra.InstalledAppFetcher
 import lab.p4c.nextup.feature.settings.ui.model.BlockTargetItemUi
-import lab.p4c.nextup.feature.usage.infra.UsageStatsService
-import java.time.Duration
 
 data class BlockTargetSettingsUi(
     val items: List<BlockTargetItemUi> = emptyList(),
@@ -36,12 +34,7 @@ data class BlockTargetSettingsUi(
 class BlockTargetSettingsViewModel @Inject constructor(
     private val repo: BlockTargetRepository,
     private val appFetcher: InstalledAppFetcher,
-    private val usageStats: UsageStatsService,
 ) : ViewModel() {
-
-    private companion object {
-        private const val USAGE_ROLLING_DAYS = 7L
-    }
 
     private val _ui = MutableStateFlow(BlockTargetSettingsUi())
     val ui: StateFlow<BlockTargetSettingsUi> = _ui.asStateFlow()
@@ -58,31 +51,23 @@ class BlockTargetSettingsViewModel @Inject constructor(
                 withContext(Dispatchers.IO) {
                     val blocked = repo.getTargets()
                     val apps = appFetcher.fetchInstalledApps()
-                    val usageResult = usageStats.fetch(
-                        range = Duration.ofDays(USAGE_ROLLING_DAYS)
-                    )
-                    Triple(blocked, apps, usageResult)
+                    blocked to apps
                 }
             }
 
-            result.onSuccess { (blocked, apps, usageResult) ->
-                val usageMap = usageResult.summary.associate { row ->
-                    row.packageName to row.total.toMillis()
-                }
-
-                val sortedItems = apps.map { app ->
+            result.onSuccess { (blocked, apps) ->
+                val items = apps.map { app ->
                     BlockTargetItemUi(
                         packageName = app.packageName,
                         appName = app.appName,
                         icon = app.icon,
                         checked = blocked.contains(app.packageName),
-                        usageMillis = usageMap[app.packageName] ?: 0L
                     )
-                }.sortedByDescending { it.usageMillis }
+                }
 
                 _ui.value = BlockTargetSettingsUi(
-                    items = sortedItems,
-                    visibleItems = filterItems(sortedItems, query = ""),
+                    items = items,
+                    visibleItems = filterItems(items, query = ""),
                     initialSelected = blocked,
                     isLoading = false,
                     query = "",

@@ -3,6 +3,8 @@ package lab.p4c.nextup.feature.settings.infra
 import android.content.Context
 import android.content.Intent
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.text.Collator
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 import lab.p4c.nextup.feature.settings.ui.model.InstalledAppInfo
@@ -14,6 +16,9 @@ class InstalledAppFetcher @Inject constructor(
 
     fun fetchInstalledApps(): List<InstalledAppInfo> {
         val pm = context.packageManager
+        val collator = Collator.getInstance(Locale.KOREAN).apply {
+            strength = Collator.SECONDARY
+        }
 
         val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val resolved = pm.queryIntentActivities(launcherIntent, 0)
@@ -28,6 +33,9 @@ class InstalledAppFetcher @Inject constructor(
                 )
             }
             .filter { it.packageName.isNotBlank() }
-            .sortedBy { it.appName.lowercase() }
+            .sortedWith { left, right ->
+                val nameOrder = collator.compare(left.appName, right.appName)
+                if (nameOrder != 0) nameOrder else left.packageName.compareTo(right.packageName)
+            }
     }
 }

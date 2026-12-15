@@ -30,7 +30,6 @@ import androidx.compose.ui.text.input.ImeAction
 import lab.p4c.nextup.app.ui.components.ThrottleButton
 import lab.p4c.nextup.app.ui.components.ThrottleIconButton
 import lab.p4c.nextup.app.ui.util.clickableThrottle
-import lab.p4c.nextup.feature.settings.ui.util.UsageLabelFormatter
 
 @Composable
 fun BlockTargetSettingsRoute(
@@ -241,26 +240,12 @@ private fun BlockTargetItem(
 
         Spacer(Modifier.width(16.dp))
 
-        Column(
-            modifier = Modifier.weight(1f)
-        ) {
-            Text(
-                text = item.appName,
-                color = c.onBackground,
-                style = t.bodyLarge
-            )
-
-            val desc = UsageLabelFormatter.forRollingDays(
-                usageMillis = item.usageMillis,
-                days = 7
-            )
-
-            Text(
-                text = desc,
-                color = NextUpThemeTokens.colors.textMuted,
-                style = t.bodySmall
-            )
-        }
+        Text(
+            text = item.appName,
+            modifier = Modifier.weight(1f),
+            color = c.onBackground,
+            style = t.bodyLarge
+        )
 
         Switch(
             checked = item.checked,
