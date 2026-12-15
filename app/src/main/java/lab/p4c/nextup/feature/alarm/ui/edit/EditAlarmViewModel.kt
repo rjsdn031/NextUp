@@ -2,6 +2,7 @@ package lab.p4c.nextup.feature.alarm.ui.edit
 
 import android.content.Context
 import android.media.RingtoneManager
+import android.util.Log
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -162,13 +163,11 @@ class EditAlarmViewModel @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            Log.e("EditAlarmViewModel", "Failed to save alarm id=${s.id}", e)
             val enabled = runCatching { repo.getById(s.id)?.enabled }
                 .onFailure { if (it is CancellationException) throw it }
                 .getOrNull() ?: s.enabled
-            _ui.value = _ui.value.copy(
-                enabled = enabled,
-                errorMessage = "알람 저장 실패: ${e.message}"
-            )
+            _ui.value = _ui.value.copy(enabled = enabled)
             onDone(false)
         } finally {
             _ui.value = _ui.value.copy(isBusy = false)

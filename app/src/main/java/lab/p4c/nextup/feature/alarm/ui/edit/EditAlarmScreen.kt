@@ -1,5 +1,6 @@
 package lab.p4c.nextup.feature.alarm.ui.edit
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,11 +12,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
+import lab.p4c.nextup.R
 import lab.p4c.nextup.app.ui.components.ThrottleButton
 import lab.p4c.nextup.app.ui.components.ThrottleOutlinedButton
 import lab.p4c.nextup.app.ui.util.navigateFrom
@@ -39,6 +42,7 @@ fun EditAlarmScreen(
     val c = MaterialTheme.colorScheme
     val t = MaterialTheme.typography
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val context = LocalContext.current
 
     var showDeleteConfirmation by rememberSaveable(alarmId) { mutableStateOf(false) }
 
@@ -169,7 +173,15 @@ fun EditAlarmScreen(
                         onClick = {
                             vm.updateLabel(labelField.text)
                             vm.save { success ->
-                                if (success) navController.popBackStackFrom(lifecycle)
+                                if (success) {
+                                    navController.popBackStackFrom(lifecycle)
+                                } else {
+                                    Toast.makeText(
+                                        context,
+                                        R.string.alarm_setup_failed,
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
                             }
                         }
                     ) {

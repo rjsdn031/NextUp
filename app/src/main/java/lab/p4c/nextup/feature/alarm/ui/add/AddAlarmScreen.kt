@@ -17,6 +17,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
+import lab.p4c.nextup.R
 import lab.p4c.nextup.app.ui.components.ThrottleButton
 import lab.p4c.nextup.app.ui.components.ThrottleOutlinedButton
 import lab.p4c.nextup.app.ui.util.navigateFrom
@@ -114,7 +115,11 @@ fun AddAlarmScreen(
         vm.events.collect { event ->
             when (event) {
                 is AddAlarmEvent.Saved -> navController.popBackStackFrom(lifecycle)
-                is AddAlarmEvent.SaveFailed -> {}
+                is AddAlarmEvent.SaveFailed -> Toast.makeText(
+                    context,
+                    R.string.alarm_setup_failed,
+                    Toast.LENGTH_SHORT,
+                ).show()
             }
         }
     }
