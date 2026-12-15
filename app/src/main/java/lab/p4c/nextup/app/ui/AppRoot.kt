@@ -12,7 +12,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import androidx.navigation.navigation
 import androidx.navigation.navDeepLink
 import lab.p4c.nextup.R
 import lab.p4c.nextup.app.ui.util.canNavigateFrom
@@ -25,23 +24,16 @@ import lab.p4c.nextup.feature.alarm.ui.picker.AlarmSnoozePickerRoute
 import lab.p4c.nextup.feature.alarm.ui.picker.AlarmSoundPickerRoute
 import lab.p4c.nextup.feature.settings.ui.AlarmSettingsScreen
 import lab.p4c.nextup.feature.settings.ui.BlockTargetSettingsRoute
-import lab.p4c.nextup.feature.settings.ui.experiment.ExperimentInfoScreen
 import lab.p4c.nextup.feature.goal.ui.GoalScreen
-import lab.p4c.nextup.feature.usage.ui.UsageDetailRoute
-import lab.p4c.nextup.feature.usage.ui.UsageStatsScreen
 
 private object Routes {
     const val SETTINGS = "settings"
     const val TARGET_SETTINGS = "blockTargets"
-    const val EXPERIMENT_INFO = "experimentInfo"
     const val ALARMLIST = "alarm/list"
     const val ADD = "add"
     const val SOUND_PICKER = "alarm/sound-picker"
     const val SNOOZE_PICKER = "alarm/snooze-picker"
     const val EDIT = "edit/{id}"
-    const val USAGEGRAPH = "usage_graph"
-    const val USAGELIST = "usage"                 // 리스트
-    const val USAGEDETAIL = "usage/detail/{pkg}?startMs={startMs}&endMs={endMs}"
     const val GOAL = "goal"
 }
 
@@ -106,9 +98,6 @@ fun AppRoot() {
         composable(Routes.TARGET_SETTINGS) { entry ->
             BlockTargetSettingsRoute(onBack = { navController.popBackStackFrom(entry.lifecycle) })
         }
-        composable(Routes.EXPERIMENT_INFO) {
-            ExperimentInfoScreen(navController)
-        }
         composable(
             route = Routes.EDIT,
             arguments = listOf(navArgument("id") { type = NavType.IntType })
@@ -125,27 +114,6 @@ fun AppRoot() {
                 navController.popBackStackFrom(entry.lifecycle, fallbackRoute = Routes.ALARMLIST)
             })
         }
-
-        navigation(
-            route = Routes.USAGEGRAPH,
-            startDestination = Routes.USAGELIST
-        ) {
-            composable(Routes.USAGELIST) {
-                UsageStatsScreen(navController = navController)
-            }
-
-            composable(
-                route = Routes.USAGEDETAIL,
-                arguments = listOf(
-                    navArgument("pkg") { type = NavType.StringType },
-                    navArgument("startMs") { type = NavType.StringType },
-                    navArgument("endMs") { type = NavType.StringType }
-                )
-            ) { entry ->
-                UsageDetailRoute(
-                    onBack = { navController.popBackStackFrom(entry.lifecycle) }
-                )
-            }
-        }
+        addDeveloperDestinations(navController)
     }
 }
