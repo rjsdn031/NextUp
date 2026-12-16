@@ -78,6 +78,16 @@ fun AlarmSettingsScreen(navController: NavController) {
         ) {
             item {
                 PermissionCard(
+                    title = "배터리 최적화 제외",
+                    granted = batteryIgnored,
+                    grantedText = "제외됨",
+                    deniedText = "절전 중 알람 지연 방지에 권장",
+                    onClick = { BatteryOptimizationPermission.openOptimizationSettings(ctx) }
+                )
+            }
+
+            item {
+                PermissionCard(
                     title = "정확한 알람",
                     granted = exactGranted,
                     grantedText = "허용됨",
@@ -113,16 +123,6 @@ fun AlarmSettingsScreen(navController: NavController) {
                     grantedText = "허용됨",
                     deniedText = "알람 알림/풀스크린 표시 위해 권장",
                     onClick = { NotificationPermission.openSettings(ctx) }
-                )
-            }
-
-            item {
-                PermissionCard(
-                    title = "배터리 최적화 제외",
-                    granted = batteryIgnored,
-                    grantedText = "제외됨",
-                    deniedText = "절전 중 알람 지연 방지에 권장",
-                    onClick = { BatteryOptimizationPermission.openOptimizationSettings(ctx) }
                 )
             }
 
