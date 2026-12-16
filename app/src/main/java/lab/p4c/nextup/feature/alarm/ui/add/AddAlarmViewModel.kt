@@ -22,7 +22,7 @@ data class AddAlarmUiState(
     val hour: Int = 7,
     val minute: Int = 0,
     val label: String = "",
-    val repeatDays: List<Int> = listOf(1, 2, 3, 4, 5, 6, 7),     // 1=월..7=일
+    val repeatDays: List<Int> = emptyList(),      // 1=월..7=일, 빈 목록은 반복 없음
     val skipHolidays: Boolean = false,
 
     val alarmSoundEnabled: Boolean = true,
