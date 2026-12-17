@@ -1,6 +1,7 @@
 package lab.p4c.nextup.feature.alarm.data.local.entity
 
 import androidx.room.Entity
+import androidx.room.ColumnInfo
 import androidx.room.PrimaryKey
 
 @Entity(tableName = "alarms")
@@ -25,6 +26,8 @@ data class AlarmEntity(
     val notificationBody: String = "기상 시간입니다.",
     val loopAudio: Boolean = true,
     val vibration: Boolean = true,
+    @ColumnInfo(defaultValue = "'default'")
+    val vibrationPattern: String = "default",
     val warningNotificationOnKill: Boolean = true,
     val androidFullScreenIntent: Boolean = true,
     val snoozeEnabled: Boolean = false,

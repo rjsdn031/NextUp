@@ -15,6 +15,7 @@ import lab.p4c.nextup.core.domain.alarm.model.Alarm
 import lab.p4c.nextup.core.domain.alarm.usecase.UpsertAlarmAndReschedule
 import lab.p4c.nextup.core.common.time.indicesToDays
 import lab.p4c.nextup.core.domain.alarm.model.AlarmSound
+import lab.p4c.nextup.core.domain.alarm.model.AlarmVibrationPattern
 import lab.p4c.nextup.core.domain.alarm.service.NextTriggerCalculator
 import java.time.ZoneId
 
@@ -30,6 +31,7 @@ data class AddAlarmUiState(
     val sound: AlarmSound = AlarmSound.Asset("test_sound"),
 
     val vibration: Boolean = true,
+    val vibrationPattern: AlarmVibrationPattern = AlarmVibrationPattern.DEFAULT,
     val volume: Float = 0.8f,                      // 0..1
     val fadeSeconds: Int = 0,
     val loop: Boolean = true,
@@ -107,6 +109,10 @@ class AddAlarmViewModel @Inject constructor(
         _ui.value = _ui.value.copy(vibration = b)
     }
 
+    fun selectVibrationPattern(pattern: AlarmVibrationPattern) {
+        _ui.value = _ui.value.copy(vibrationPattern = pattern)
+    }
+
     fun updateVolume(v: Float) {
         _ui.value = _ui.value.copy(volume = v.coerceIn(0f, 1f))
     }
@@ -141,6 +147,7 @@ class AddAlarmViewModel @Inject constructor(
                 notificationBody = "기상 시간입니다.",
                 loopAudio = s.loop,
                 vibration = s.vibration,
+                vibrationPattern = s.vibrationPattern,
                 warningNotificationOnKill = true,
                 androidFullScreenIntent = true,
                 snoozeEnabled = s.snoozeEnabled,
@@ -183,6 +190,7 @@ class AddAlarmViewModel @Inject constructor(
             notificationBody = "기상 시간입니다.",
             loopAudio = s.loop,
             vibration = s.vibration,
+            vibrationPattern = s.vibrationPattern,
             warningNotificationOnKill = true,
             androidFullScreenIntent = true,
             snoozeEnabled = s.snoozeEnabled,

@@ -27,6 +27,7 @@ import lab.p4c.nextup.feature.alarm.ui.components.AlarmNameField
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmOptionRow
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmTimePicker
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmVolumeRow
+import lab.p4c.nextup.feature.alarm.ui.components.AlarmVibrationOptionRow
 import lab.p4c.nextup.feature.alarm.ui.components.DaySelector
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -232,12 +233,12 @@ fun AddAlarmScreen(
                 }
 
                 item {
-                    AlarmOptionRow(
-                        title = "진동",
-                        subtitle = if (ui.vibration) "사용" else "사용 안 함",
+                    AlarmVibrationOptionRow(
                         checked = ui.vibration,
+                        pattern = ui.vibrationPattern,
                         enabled = !ui.isBusy,
-                        onCheckedChange = vm::toggleVibration
+                        onCheckedChange = vm::toggleVibration,
+                        onPatternChange = vm::selectVibrationPattern,
                     )
                 }
 

@@ -36,6 +36,7 @@ import java.time.DayOfWeek
  * @property notificationBody Text displayed in system notification when triggered.
  * @property loopAudio Whether playback should loop until dismissed.
  * @property vibration Whether vibration should be enabled during playback.
+ * @property vibrationPattern Pattern used when vibration is enabled.
  *
  * @property warningNotificationOnKill Whether to show warning notification if service is killed.
  * @property androidFullScreenIntent Whether to launch full-screen UI on trigger.
@@ -61,6 +62,7 @@ data class Alarm(
     val notificationBody: String = "",
     val loopAudio: Boolean = true,
     val vibration: Boolean = true,
+    val vibrationPattern: AlarmVibrationPattern = AlarmVibrationPattern.DEFAULT,
 
     val warningNotificationOnKill: Boolean = true,  // TODO(refactor):도메인에 있어야 하나?
     val androidFullScreenIntent: Boolean = true, // TODO(refactor):도메인에 있어야 하나?

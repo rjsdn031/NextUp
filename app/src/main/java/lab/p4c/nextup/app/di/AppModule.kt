@@ -18,7 +18,9 @@ import javax.inject.Singleton
 object DbModule {
     @Provides @Singleton
     fun provideDb(@ApplicationContext ctx: Context): AppDatabase =
-        Room.databaseBuilder(ctx, AppDatabase::class.java, "nextup.db").build()
+        Room.databaseBuilder(ctx, AppDatabase::class.java, "nextup.db")
+            .addMigrations(AppDatabase.MIGRATION_1_2)
+            .build()
 
     @Provides
     fun provideAlarmDao(db: AppDatabase) = db.alarmDao()

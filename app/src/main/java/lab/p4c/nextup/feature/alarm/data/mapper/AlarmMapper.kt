@@ -5,6 +5,7 @@ import lab.p4c.nextup.core.domain.alarm.model.Alarm
 import lab.p4c.nextup.core.common.time.toDayOfWeekSet
 import lab.p4c.nextup.core.common.time.toMask
 import lab.p4c.nextup.core.domain.alarm.model.AlarmSound
+import lab.p4c.nextup.core.domain.alarm.model.AlarmVibrationPattern
 
 fun AlarmEntity.toDomain(): Alarm {
     val sound = when (soundType) {
@@ -32,6 +33,7 @@ fun AlarmEntity.toDomain(): Alarm {
         notificationBody = notificationBody,
         loopAudio = loopAudio,
         vibration = vibration,
+        vibrationPattern = AlarmVibrationPattern.fromKey(vibrationPattern),
         warningNotificationOnKill = warningNotificationOnKill,
         androidFullScreenIntent = androidFullScreenIntent,
         snoozeEnabled = snoozeEnabled,
@@ -65,6 +67,7 @@ fun Alarm.toEntity(): AlarmEntity {
         notificationBody = notificationBody,
         loopAudio = loopAudio,
         vibration = vibration,
+        vibrationPattern = vibrationPattern.key,
         warningNotificationOnKill = warningNotificationOnKill,
         androidFullScreenIntent = androidFullScreenIntent,
         snoozeEnabled = snoozeEnabled,
