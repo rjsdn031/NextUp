@@ -33,6 +33,8 @@ fun AlarmSoundPickerScreen(
 ) {
     val ctx = LocalContext.current
     var selected by remember { mutableStateOf<SelectedSound?>(null) }
+    val appSounds = remember { defaultAppSounds.distinctBy { it.sound } }
+    val availableSystemSounds = remember(systemSounds) { systemSounds.distinctBy { it.sound } }
 
     val pickAudioLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -64,7 +66,7 @@ fun AlarmSoundPickerScreen(
         onConfirm = { selected?.let { onSelect(it.sound, it.title) } },
     ) {
         item { AlarmPickerSectionTitle("앱 기본 알람음") }
-        items(defaultAppSounds, key = { it.title }) { item ->
+        items(appSounds, key = { "app:${it.sound.pickerKey()}" }) { item ->
             AlarmPickerOptionRow(
                 title = item.title,
                 selected = selected?.title == item.title && selected?.sound == item.sound,
@@ -93,7 +95,7 @@ fun AlarmSoundPickerScreen(
             Spacer(Modifier.height(20.dp))
             AlarmPickerSectionTitle("시스템 기본 알람음")
         }
-        items(systemSounds, key = { it.title }) { item ->
+        items(availableSystemSounds, key = { "system:${it.sound.pickerKey()}" }) { item ->
             AlarmPickerOptionRow(
                 title = item.title,
                 selected = selected?.title == item.title && selected?.sound == item.sound,
@@ -108,3 +110,9 @@ fun AlarmSoundPickerScreen(
 }
 
 private data class SelectedSound(val sound: AlarmSound, val title: String)
+
+private fun AlarmSound.pickerKey(): String = when (this) {
+    is AlarmSound.Asset -> "asset:$resName"
+    is AlarmSound.System -> "system:$uri"
+    is AlarmSound.Custom -> "custom:$uri"
+}
