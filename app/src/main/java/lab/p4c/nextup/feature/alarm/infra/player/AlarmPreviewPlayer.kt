@@ -12,11 +12,13 @@ class AlarmPreviewPlayer(
 ) {
     private var player: MediaPlayer? = null
 
-    suspend fun play(sound: AlarmSound) = withContext(Dispatchers.Main) {
+    suspend fun play(sound: AlarmSound) = withContext(Dispatchers.Main.immediate) {
         stop()
 
-        player = MediaPlayer().apply {
-            isLooping = false
+        val nextPlayer = MediaPlayer()
+        player = nextPlayer
+        try {
+            nextPlayer.isLooping = false
 
             when (sound) {
                 is AlarmSound.Asset -> {
@@ -30,29 +32,32 @@ class AlarmPreviewPlayer(
                     if (resId == 0)
                         throw IllegalArgumentException("Raw resource not found: ${sound.resName}")
 
-                    val afd = context.resources.openRawResourceFd(resId)
-                    setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-                    afd.close()
+                    context.resources.openRawResourceFd(resId).use { afd ->
+                        nextPlayer.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                    }
                 }
 
                 is AlarmSound.System -> {
-                    setDataSource(context, sound.uri.toUri())
+                    nextPlayer.setDataSource(context, sound.uri.toUri())
                 }
 
                 is AlarmSound.Custom -> {
-                    setDataSource(context, sound.uri.toUri())
+                    nextPlayer.setDataSource(context, sound.uri.toUri())
                 }
             }
 
-            setOnPreparedListener { it.start() }
-            prepareAsync()
+            nextPlayer.setOnPreparedListener { if (player === it) it.start() }
+            nextPlayer.prepareAsync()
+        } catch (e: Exception) {
+            stop()
+            throw e
         }
     }
 
     fun stop() {
-        player?.stop()
-        player?.reset()
-        player?.release()
+        val previous = player
         player = null
+        previous?.setOnPreparedListener(null)
+        previous?.release()
     }
 }

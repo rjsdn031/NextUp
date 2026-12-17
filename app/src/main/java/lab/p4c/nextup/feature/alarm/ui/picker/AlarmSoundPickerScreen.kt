@@ -15,10 +15,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.flow.first
 import lab.p4c.nextup.core.domain.alarm.model.AlarmSound
 import lab.p4c.nextup.feature.alarm.infra.loader.SystemTone
 import lab.p4c.nextup.feature.alarm.infra.player.AlarmPreviewPlayer
@@ -32,7 +38,11 @@ fun AlarmSoundPickerScreen(
     modifier: Modifier = Modifier,
 ) {
     val ctx = LocalContext.current
-    var selected by remember { mutableStateOf<SelectedSound?>(null) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var selected by rememberSaveable(stateSaver = SelectedSoundSaver) {
+        mutableStateOf<SelectedSound?>(null)
+    }
+    var previewRequest by remember { mutableStateOf<AlarmSound?>(null) }
     val appSounds = remember { defaultAppSounds.distinctBy { it.sound } }
     val availableSystemSounds = remember(systemSounds) { systemSounds.distinctBy { it.sound } }
 
@@ -45,17 +55,31 @@ fun AlarmSoundPickerScreen(
             runCatching { ctx.contentResolver.takePersistableUriPermission(uri, flags) }
             val name = UriNameResolver.displayName(ctx, uri) ?: "사용자 파일"
             selected = SelectedSound(AlarmSound.Custom(uri.toString()), name)
+            previewRequest = selected?.sound
         },
     )
 
-    val preview = remember { AlarmPreviewPlayer(ctx.applicationContext) }
-    DisposableEffect(Unit) {
-        onDispose { preview.stop() }
+    val preview = remember(ctx) { AlarmPreviewPlayer(ctx.applicationContext) }
+    DisposableEffect(preview, lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) {
+                previewRequest = null
+                preview.stop()
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            preview.stop()
+        }
     }
-    LaunchedEffect(selected?.sound) {
-        val sound = selected?.sound
+    LaunchedEffect(previewRequest, lifecycle) {
+        val sound = previewRequest
         if (sound == null) preview.stop()
-        else runCatching { preview.play(sound) }
+        else {
+            lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
+            runCatching { preview.play(sound) }
+        }
     }
 
     AlarmPickerScaffold(
@@ -73,6 +97,7 @@ fun AlarmSoundPickerScreen(
                 onClick = {
                     val next = SelectedSound(item.sound, item.title)
                     selected = if (selected == next) null else next
+                    previewRequest = selected?.sound
                 },
                 icon = Icons.Default.LibraryMusic,
             )
@@ -102,6 +127,7 @@ fun AlarmSoundPickerScreen(
                 onClick = {
                     val next = SelectedSound(item.sound, item.title)
                     selected = if (selected == next) null else next
+                    previewRequest = selected?.sound
                 },
                 icon = Icons.Default.LibraryMusic,
             )
@@ -110,6 +136,30 @@ fun AlarmSoundPickerScreen(
 }
 
 private data class SelectedSound(val sound: AlarmSound, val title: String)
+
+private val SelectedSoundSaver = listSaver<SelectedSound?, String>(
+    save = { selection ->
+        if (selection == null) emptyList() else {
+            val (type, value) = when (val sound = selection.sound) {
+                is AlarmSound.Asset -> "asset" to sound.resName
+                is AlarmSound.System -> "system" to sound.uri
+                is AlarmSound.Custom -> "custom" to sound.uri
+            }
+            listOf(type, value, selection.title)
+        }
+    },
+    restore = { values ->
+        if (values.size != 3) null else {
+            val sound = when (values[0]) {
+                "asset" -> AlarmSound.Asset(values[1])
+                "system" -> AlarmSound.System(values[1])
+                "custom" -> AlarmSound.Custom(values[1])
+                else -> null
+            }
+            sound?.let { SelectedSound(it, values[2]) }
+        }
+    },
+)
 
 private fun AlarmSound.pickerKey(): String = when (this) {
     is AlarmSound.Asset -> "asset:$resName"

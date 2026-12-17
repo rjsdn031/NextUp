@@ -73,12 +73,14 @@ fun EditAlarmScreen(
     val pickedValue by valueFlow?.collectAsState() ?: remember { mutableStateOf(null) }
     val pickedTitle by titleFlow?.collectAsState() ?: remember { mutableStateOf(null) }
 
-    LaunchedEffect(pickedType, pickedValue) {
+    LaunchedEffect(pickedType, pickedValue, pickedTitle, ui.loaded) {
+        if (!ui.loaded) return@LaunchedEffect
+
         val type = pickedType
         val value = pickedValue
-        val title = pickedTitle ?: ""
+        val title = pickedTitle
 
-        if (type != null && value != null) {
+        if (type != null && value != null && title != null) {
             val sound = when (type) {
                 "asset" -> AlarmSound.Asset(value)
                 "system" -> AlarmSound.System(value)
