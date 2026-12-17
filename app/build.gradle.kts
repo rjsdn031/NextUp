@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.compose.compiler)
 
     id("com.google.gms.google-services")
+    id("com.google.firebase.crashlytics")
 }
 
 android {
@@ -97,11 +98,8 @@ dependencies {
     // ViewTreeSavedStateRegistryOwner
     implementation(libs.androidx.savedstate.ktx)
 
-    //firebase
+    // Firebase: usage analytics and crash reporting only.
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
-    implementation(libs.firebase.storage)
-    implementation(libs.firebase.auth)
-    implementation(libs.firebase.firestore)
-    implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.firebase.crashlytics)
 }

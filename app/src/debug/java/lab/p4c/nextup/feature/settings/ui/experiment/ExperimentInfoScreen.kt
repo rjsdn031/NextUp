@@ -40,7 +40,6 @@ fun ExperimentInfoScreen(
 ) {
     val info by vm.info.collectAsState()
     val uiState by vm.uiState.collectAsState()
-    val userId by vm.userId.collectAsState()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     var name by remember { mutableStateOf("") }
@@ -102,24 +101,6 @@ fun ExperimentInfoScreen(
                 .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            userId?.let { id ->
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "참가자 ID",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "ID: $id",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
@@ -170,13 +151,6 @@ fun ExperimentInfoScreen(
                 Text(
                     text = msg,
                     color = MaterialTheme.colorScheme.error
-                )
-            }
-
-            uiState.syncErrorMessage?.let { msg ->
-                Text(
-                    text = msg,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
