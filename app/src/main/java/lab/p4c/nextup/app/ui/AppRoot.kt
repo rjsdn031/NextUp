@@ -22,6 +22,7 @@ import lab.p4c.nextup.feature.alarm.ui.add.AddAlarmScreen
 import lab.p4c.nextup.feature.alarm.ui.edit.EditAlarmScreen
 import lab.p4c.nextup.feature.alarm.ui.picker.AlarmSnoozePickerRoute
 import lab.p4c.nextup.feature.alarm.ui.picker.AlarmSoundPickerRoute
+import lab.p4c.nextup.feature.alarm.ui.picker.AlarmVibrationPickerRoute
 import lab.p4c.nextup.feature.settings.ui.AlarmSettingsScreen
 import lab.p4c.nextup.feature.settings.ui.BlockTargetSettingsRoute
 import lab.p4c.nextup.feature.goal.ui.GoalScreen
@@ -32,6 +33,7 @@ private object Routes {
     const val ALARMLIST = "alarm/list"
     const val ADD = "add"
     const val SOUND_PICKER = "alarm/sound-picker"
+    const val VIBRATION_PICKER = "alarm/vibration-picker"
     const val SNOOZE_PICKER = "alarm/snooze-picker"
     const val EDIT = "edit/{id}"
     const val GOAL = "goal"
@@ -61,6 +63,7 @@ fun AppRoot() {
         }
         composable(Routes.SOUND_PICKER) { entry ->
             AlarmSoundPickerRoute(
+                onBack = { navController.popBackStackFrom(entry.lifecycle) },
                 onSelect = { sound, title ->
                     if (!navController.canNavigateFrom(entry.lifecycle)) return@AlarmSoundPickerRoute
                     val prev = navController.previousBackStackEntry ?: return@AlarmSoundPickerRoute
@@ -91,6 +94,9 @@ fun AppRoot() {
         }
         composable(Routes.SNOOZE_PICKER) {
             AlarmSnoozePickerRoute(navController)
+        }
+        composable(Routes.VIBRATION_PICKER) {
+            AlarmVibrationPickerRoute(navController)
         }
         composable(Routes.SETTINGS) {
             AlarmSettingsScreen(navController)

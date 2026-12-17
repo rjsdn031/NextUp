@@ -17,10 +17,6 @@ fun AlarmSnoozePickerRoute(
     val initialInterval = prevHandle?.get<Int>("snoozeInitialInterval")
     val initialMaxCount = prevHandle?.get<Int>("snoozeInitialMaxCount")
 
-    prevHandle?.remove<Boolean>("snoozeInitialEnabled")
-    prevHandle?.remove<Int>("snoozeInitialInterval")
-    prevHandle?.remove<Int>("snoozeInitialMaxCount")
-
     AlarmSnoozePickerScreen(
         onBack = { navController.popBackStackFrom(lifecycle) },
         onApply = { enabled, interval, maxCount ->

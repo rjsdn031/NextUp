@@ -21,8 +21,10 @@ import lab.p4c.nextup.R
 import lab.p4c.nextup.app.ui.components.ThrottleButton
 import lab.p4c.nextup.app.ui.components.ThrottleOutlinedButton
 import lab.p4c.nextup.app.ui.util.navigateFrom
+import lab.p4c.nextup.app.ui.util.canNavigateFrom
 import lab.p4c.nextup.app.ui.util.popBackStackFrom
 import lab.p4c.nextup.core.domain.alarm.model.AlarmSound
+import lab.p4c.nextup.core.domain.alarm.model.AlarmVibrationPattern
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmNameField
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmOptionRow
 import lab.p4c.nextup.feature.alarm.ui.components.AlarmTimePicker
@@ -41,7 +43,18 @@ fun AddAlarmScreen(
     val t = MaterialTheme.typography
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
-    val savedState = navController.currentBackStackEntry?.savedStateHandle
+    val savedState = remember(navController, lifecycle) {
+        navController.currentBackStackEntry?.savedStateHandle
+    }
+
+    val vibrationFlow = savedState?.getStateFlow<String?>("selectedVibrationPattern", null)
+    val pickedVibration by vibrationFlow?.collectAsState() ?: remember { mutableStateOf(null) }
+    LaunchedEffect(pickedVibration) {
+        pickedVibration?.let {
+            vm.selectVibrationPattern(AlarmVibrationPattern.fromKey(it))
+            savedState?.set<String?>("selectedVibrationPattern", null)
+        }
+    }
 
     val typeFlow = savedState?.getStateFlow<String?>("selectedSoundType", null)
     val valueFlow = savedState?.getStateFlow<String?>("selectedSoundValue", null)
@@ -238,7 +251,12 @@ fun AddAlarmScreen(
                         pattern = ui.vibrationPattern,
                         enabled = !ui.isBusy,
                         onCheckedChange = vm::toggleVibration,
-                        onPatternChange = vm::selectVibrationPattern,
+                        onClick = {
+                            if (navController.canNavigateFrom(lifecycle)) {
+                                savedState?.set("vibrationInitialPattern", ui.vibrationPattern.key)
+                                navController.navigateFrom(lifecycle, "alarm/vibration-picker")
+                            }
+                        },
                     )
                 }
 
