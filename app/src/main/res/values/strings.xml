@@ -2,4 +2,21 @@
     <string name="app_name">NextUp</string>
     <string name="a11y_service_desc">알람 해제 후 일정 시간 동안 특정 앱을 차단합니다.</string>
     <string name="alarm_setup_failed">알람을 설정하지 못했습니다. 다시 시도해주세요.</string>
+    <string name="privacy_policy_url" translatable="false">https://rumbling-beef-23f.notion.site/NextUp-437b4bccda3c808a9a5bdccb5ffb5696?pvs=74</string>
+    <string name="privacy_policy_link">개인정보처리방침 보기</string>
+    <string name="privacy_policy_browser_unavailable">브라우저를 열 수 없습니다. 아래 주소를 복사해 브라우저에서 열어 주세요.</string>
+    <string name="privacy_consent_title">NextUp 개인정보 이용 동의</string>
+    <string name="privacy_consent_collection_label">개인정보 수집·이용에 동의합니다</string>
+    <string name="privacy_consent_collection_summary">설치 ID, 기기·앱 정보, 이용·오류 기록, 대략적 지역</string>
+    <string name="privacy_consent_transfer_label">개인정보 국외 이전에 동의합니다</string>
+    <string name="privacy_consent_transfer_summary">위 항목을 Google에 전송 · 미국 등</string>
+    <string name="privacy_consent_accept">모두 동의하고 계속</string>
+    <string name="privacy_consent_decline">동의 없이 계속</string>
+    <string name="privacy_consent_setting_title">개인정보 수집·이용 동의</string>
+    <string name="privacy_consent_setting_summary">[선택] 앱 이용 통계 및 오류 보고 전송</string>
+    <string name="privacy_consent_agree">동의</string>
+    <string name="privacy_consent_withdraw">동의 철회</string>
+    <string name="privacy_consent_withdraw_confirmation">개인정보 이용 동의를 철회하시겠습니까?</string>
+    <string name="privacy_consent_withdraw_yes">예</string>
+    <string name="privacy_consent_withdraw_no">아니오</string>
 </resources>

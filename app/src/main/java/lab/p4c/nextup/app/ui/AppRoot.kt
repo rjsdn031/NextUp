@@ -26,6 +26,7 @@ import lab.p4c.nextup.feature.alarm.ui.picker.AlarmVibrationPickerRoute
 import lab.p4c.nextup.feature.settings.ui.AlarmSettingsScreen
 import lab.p4c.nextup.feature.settings.ui.BlockTargetSettingsRoute
 import lab.p4c.nextup.feature.goal.ui.GoalScreen
+import lab.p4c.nextup.feature.privacy.ui.FirstLaunchPrivacyConsent
 
 private object Routes {
     const val SETTINGS = "settings"
@@ -122,4 +123,5 @@ fun AppRoot() {
         }
         addDeveloperDestinations(navController)
     }
+    FirstLaunchPrivacyConsent()
 }

@@ -26,6 +26,7 @@ import lab.p4c.nextup.platform.permission.ExactAlarmPermission
 import lab.p4c.nextup.platform.permission.MicrophonePermission
 import lab.p4c.nextup.platform.permission.NotificationPermission
 import lab.p4c.nextup.platform.permission.OverlayPermission
+import lab.p4c.nextup.feature.privacy.ui.PrivacyConsentSettings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -164,6 +165,9 @@ fun AlarmSettingsScreen(navController: NavController) {
                         }
                     )
                 }
+            }
+            item {
+                PrivacyConsentSettings()
             }
             developerSettings.items(this)
         }
