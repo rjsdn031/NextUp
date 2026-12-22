@@ -23,6 +23,7 @@ import lab.p4c.nextup.core.domain.alarm.model.Alarm
 import lab.p4c.nextup.core.domain.alarm.model.AlarmSound
 import lab.p4c.nextup.core.domain.alarm.port.AlarmRepository
 import androidx.core.net.toUri
+import lab.p4c.nextup.platform.permission.NotificationPermission
 import kotlin.getValue
 
 @AndroidEntryPoint
@@ -85,7 +86,7 @@ class AlarmPlayerService : Service() {
             return START_NOT_STICKY
         }
 
-        ringingState.setRinging(true)
+        ringingState.setRinging(true, id)
 
         startForeground(id, buildNotification("알람", "일어날 시간입니다!", id))
 
@@ -274,8 +275,13 @@ class AlarmPlayerService : Service() {
     }
 
     private fun updateNotification(title: String, body: String, id: Int) {
+        if (!NotificationPermission.isGranted(this)) return
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        nm.notify(id, buildNotification(title, body, id))
+        try {
+            nm.notify(id, buildNotification(title, body, id))
+        } catch (e: SecurityException) {
+            Log.w("AlarmPlayer", "Notifications were revoked; alarm playback continues", e)
+        }
     }
 
     private fun createChannel() {

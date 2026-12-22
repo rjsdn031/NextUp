@@ -15,9 +15,6 @@ class AndroidPermissionChecker @Inject constructor(
     override fun hasExactAlarm(): Boolean =
         ExactAlarmPermission.canSchedule(context)
 
-    override fun hasOverlay(): Boolean =
-        OverlayPermission.canDraw(context)
-
     override fun hasNotification(): Boolean =
         NotificationPermission.isGranted(context)
 

@@ -2,12 +2,19 @@ package lab.p4c.nextup.feature.overlay.ui
 
 import android.app.Activity
 import android.content.Intent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
 import android.os.Bundle
 import android.util.Log
 import android.speech.RecognizerIntent
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Job
@@ -17,6 +24,9 @@ import lab.p4c.nextup.app.ui.theme.NextUpTheme
 import lab.p4c.nextup.feature.blocking.infra.BlockGate
 import lab.p4c.nextup.feature.overlay.infra.BlockingOverlayController
 import lab.p4c.nextup.feature.overlay.ui.util.getSimilarity
+import lab.p4c.nextup.platform.permission.AccessibilityPermission
+import lab.p4c.nextup.platform.permission.MicrophonePermission
+import lab.p4c.nextup.R
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -30,6 +40,13 @@ class OverlayHostActivity : ComponentActivity() {
     private var fallbackTargetPhrase: String? = null
 
     private var confirmed: Boolean = false
+    private var recoveryMessage by mutableStateOf<String?>(null)
+    private var microphoneGranted by mutableStateOf(false)
+    private val accessibilityUnavailableReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == ACTION_ACCESSIBILITY_UNAVAILABLE) finish()
+        }
+    }
 
     private val speechFallbackLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -39,6 +56,7 @@ class OverlayHostActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        microphoneGranted = MicrophonePermission.isGranted(this)
 
         OverlayState.isRunning = true
 
@@ -59,6 +77,8 @@ class OverlayHostActivity : ComponentActivity() {
                     title = "${target}를 계속 이용하려면\n아래 문장을 따라 말하세요",
                     onDismiss = {
                         BlockingOverlayController.stopSession()
+                        blockGate.disableUntilNextAlarm()
+                        blockGate.clearReady()
                         finish()
                     },
                     onStartListening = {
@@ -67,7 +87,9 @@ class OverlayHostActivity : ComponentActivity() {
                             targetPhrase = phrase,
                             onUnlocked = {},
                             onFailed = { phase ->
-                                if (phase == UnlockPhase.PermissionErr || phase == UnlockPhase.ClientErr) {
+                                if (phase == UnlockPhase.PermissionErr) {
+                                    recoveryMessage = getString(R.string.blocking_microphone_unavailable)
+                                } else if (phase == UnlockPhase.ClientErr) {
                                     launchSpeechFallback(
                                         targetPhrase = phrase,
                                         originalPhase = phase
@@ -94,6 +116,9 @@ class OverlayHostActivity : ComponentActivity() {
                         setResult(RESULT_OK)
                         finish()
                     },
+                    recoveryMessage = recoveryMessage,
+                    canOpenPermissionSettings = !microphoneGranted,
+                    onOpenPermissionSettings = { MicrophonePermission.openSettings(this) },
                     onBind = { setTarget, setPhase, setPartial, setErrno ->
                         BlockingOverlayController.bind(
                             setTarget = setTarget,
@@ -132,6 +157,10 @@ class OverlayHostActivity : ComponentActivity() {
             Log.e("OverlaySpeechFallback", "Failed to launch fallback recognizer", t)
             fallbackTargetPhrase = null
             BlockingOverlayController.updatePhase(originalPhase)
+            recoveryMessage = getString(
+                if (originalPhase == UnlockPhase.PermissionErr) R.string.blocking_microphone_unavailable
+                else R.string.blocking_speech_unavailable,
+            )
         }
     }
 
@@ -158,7 +187,41 @@ class OverlayHostActivity : ComponentActivity() {
         } else {
             val reason = if (best.isBlank()) UnlockPhase.ClientErr else UnlockPhase.Mismatch
             BlockingOverlayController.updatePhase(reason)
+            if (!MicrophonePermission.isGranted(this)) {
+                recoveryMessage = getString(R.string.blocking_microphone_unavailable)
+            }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!AccessibilityPermission.isEnabled(this)) {
+            finish()
+            return
+        }
+        val granted = MicrophonePermission.isGranted(this)
+        if (!granted) {
+            BlockingOverlayController.stopSession()
+            recoveryMessage = getString(R.string.blocking_microphone_unavailable)
+        } else if (!microphoneGranted) {
+            recoveryMessage = null
+        }
+        microphoneGranted = granted
+    }
+
+    override fun onStart() {
+        super.onStart()
+        ContextCompat.registerReceiver(
+            this,
+            accessibilityUnavailableReceiver,
+            IntentFilter(ACTION_ACCESSIBILITY_UNAVAILABLE),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+    }
+
+    override fun onStop() {
+        unregisterReceiver(accessibilityUnavailableReceiver)
+        super.onStop()
     }
 
     override fun onDestroy() {
@@ -167,5 +230,9 @@ class OverlayHostActivity : ComponentActivity() {
         OverlayState.isRunning = false
         timeoutJob?.cancel()
         BlockingOverlayController.stopSession()
+    }
+
+    companion object {
+        const val ACTION_ACCESSIBILITY_UNAVAILABLE = "lab.p4c.nextup.ACCESSIBILITY_UNAVAILABLE"
     }
 }

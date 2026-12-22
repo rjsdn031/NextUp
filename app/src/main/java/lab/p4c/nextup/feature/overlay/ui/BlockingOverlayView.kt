@@ -5,13 +5,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import lab.p4c.nextup.app.ui.theme.NextUpThemeTokens
+import lab.p4c.nextup.app.ui.components.ThrottleButton
+import lab.p4c.nextup.R
 import lab.p4c.nextup.feature.overlay.ui.components.OverlayActionButton
 import lab.p4c.nextup.feature.overlay.ui.components.OverlayHeader
 import lab.p4c.nextup.feature.overlay.ui.components.OverlayMatchedText
@@ -31,10 +35,39 @@ fun BlockingOverlayView(
         setErrno: (Int?) -> Unit,
     ) -> Unit,
     threshold: Float = 0.90f,
+    recoveryMessage: String? = null,
+    canOpenPermissionSettings: Boolean = false,
+    onOpenPermissionSettings: () -> Unit = {},
 ) {
     val c = MaterialTheme.colorScheme
     val x = NextUpThemeTokens.colors
     val t = MaterialTheme.typography
+
+    if (recoveryMessage != null) {
+        BackHandler(onBack = onDismiss)
+        Column(
+            modifier = Modifier.fillMaxSize().background(c.background).padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = recoveryMessage,
+                style = t.bodyLarge,
+                color = c.onBackground,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(24.dp))
+            if (canOpenPermissionSettings) {
+                ThrottleButton(onClick = onOpenPermissionSettings, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.permission_settings_title))
+                }
+            }
+            TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.blocking_skip_current))
+            }
+        }
+        return
+    }
 
     var target by remember { mutableStateOf("문장을 불러오는 중…") }
     var phase by remember { mutableStateOf(UnlockPhase.Idle) }

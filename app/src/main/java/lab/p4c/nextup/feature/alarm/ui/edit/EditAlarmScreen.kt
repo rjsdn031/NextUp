@@ -195,8 +195,8 @@ fun EditAlarmScreen(
                                 } else {
                                     Toast.makeText(
                                         context,
-                                        R.string.alarm_setup_failed,
-                                        Toast.LENGTH_SHORT,
+                                        vm.ui.value.errorMessage ?: context.getString(R.string.alarm_setup_failed),
+                                        Toast.LENGTH_LONG,
                                     ).show()
                                 }
                             }

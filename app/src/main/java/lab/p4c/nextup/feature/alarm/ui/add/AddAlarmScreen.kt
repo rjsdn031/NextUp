@@ -131,8 +131,8 @@ fun AddAlarmScreen(
                 is AddAlarmEvent.Saved -> navController.popBackStackFrom(lifecycle)
                 is AddAlarmEvent.SaveFailed -> Toast.makeText(
                     context,
-                    R.string.alarm_setup_failed,
-                    Toast.LENGTH_SHORT,
+                    event.message,
+                    Toast.LENGTH_LONG,
                 ).show()
             }
         }

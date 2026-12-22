@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import lab.p4c.nextup.core.common.permission.ExactAlarmPermissionRequiredException
 import lab.p4c.nextup.feature.alarm.ui.util.NextTriggerFormatter
 import lab.p4c.nextup.core.domain.system.TimeProvider
 import lab.p4c.nextup.core.domain.alarm.model.Alarm
@@ -157,8 +159,11 @@ class AddAlarmViewModel @Inject constructor(
 
             upsert(alarm)
             _events.emit(AddAlarmEvent.Saved)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            val msg = "알람 저장 실패: ${e.message}"
+            val msg = if (e is ExactAlarmPermissionRequiredException) e.message.orEmpty()
+                else "알람을 저장하지 못했습니다. 권한 설정과 기기 저장 공간을 확인해 주세요."
             _ui.value = _ui.value.copy(errorMessage = msg)
             _events.emit(AddAlarmEvent.SaveFailed(msg))
         } finally {

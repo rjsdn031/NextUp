@@ -15,6 +15,7 @@ import lab.p4c.nextup.core.domain.overlay.usecase.GetActiveBlockingTarget
 import lab.p4c.nextup.feature.blocking.infra.BlockGate
 import lab.p4c.nextup.feature.overlay.ui.OverlayHostActivity
 import lab.p4c.nextup.feature.overlay.ui.OverlayState
+import lab.p4c.nextup.platform.permission.AccessibilityPermission
 
 @AndroidEntryPoint
 class AppAccessibilityService : AccessibilityService() {
@@ -56,7 +57,7 @@ class AppAccessibilityService : AccessibilityService() {
             if (shouldBlock) {
                 val shownRecently = now - lastShowMillis < 1500
 
-                if (!OverlayState.isRunning || !shownRecently) {
+                if (!OverlayState.isRunning && !shownRecently) {
                     val phrase = getActiveBlockingTarget()
                     val intent = Intent(this@AppAccessibilityService, OverlayHostActivity::class.java).apply {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -64,8 +65,12 @@ class AppAccessibilityService : AccessibilityService() {
                         putExtra("phrase", phrase)
                     }
 
-                    startActivity(intent)
-                    lastShowMillis = now
+                    try {
+                        startActivity(intent)
+                        lastShowMillis = now
+                    } catch (e: RuntimeException) {
+                        Log.w(TAG, "Blocking screen could not be opened", e)
+                    }
                 }
             } else {
                 // Activity 종료
@@ -99,6 +104,9 @@ class AppAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
+        if (!AccessibilityPermission.isEnabled(this)) {
+            sendBroadcast(Intent(OverlayHostActivity.ACTION_ACCESSIBILITY_UNAVAILABLE).setPackage(packageName))
+        }
         runCatching { unregisterReceiver(overlayUnlockedReceiver) }
 
         serviceJob.cancel()

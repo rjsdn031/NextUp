@@ -3,6 +3,8 @@ package lab.p4c.nextup.core.domain.alarm.usecase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import lab.p4c.nextup.core.common.permission.ExactAlarmPermissionRequiredException
+import lab.p4c.nextup.core.common.permission.PermissionChecker
 import lab.p4c.nextup.core.domain.alarm.model.Alarm
 import lab.p4c.nextup.core.domain.alarm.port.AlarmRepository
 import lab.p4c.nextup.core.domain.alarm.port.AlarmScheduler
@@ -30,8 +32,13 @@ class UpsertAlarmAndReschedule @Inject constructor(
     private val scheduler: AlarmScheduler,
     private val nextTrigger: NextTriggerCalculator,
     private val timeProvider: TimeProvider,
+    private val permissionChecker: PermissionChecker,
 ) {
     suspend operator fun invoke(alarm: Alarm) = withContext(Dispatchers.IO) {
+        // Check before persisting or cancelling the existing alarm.
+        if (alarm.enabled && !permissionChecker.hasExactAlarm()) {
+            throw ExactAlarmPermissionRequiredException()
+        }
         val result = repo.upsert(alarm)
         val persisted = result.alarm
         val idsToCancel = result.deletedIds + persisted.id

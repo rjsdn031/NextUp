@@ -3,11 +3,15 @@ package lab.p4c.nextup.feature.alarm.ui.list
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import lab.p4c.nextup.core.common.permission.PermissionChecker
+import lab.p4c.nextup.core.common.permission.ExactAlarmPermissionRequiredException
 import lab.p4c.nextup.feature.alarm.ui.util.NextTriggerFormatter
 import lab.p4c.nextup.core.domain.alarm.model.Alarm
 import lab.p4c.nextup.core.domain.alarm.port.AlarmRepository
@@ -19,6 +23,8 @@ import lab.p4c.nextup.core.domain.system.TimeProvider
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import javax.inject.Inject
+
+data class AlarmListEvent(val message: String, val needsExactAlarmPermission: Boolean = false)
 
 @HiltViewModel
 class AlarmListViewModel @Inject constructor(
@@ -36,6 +42,8 @@ class AlarmListViewModel @Inject constructor(
 
     private val _now = MutableStateFlow(timeProvider.nowLocal().atZone(ZoneId.systemDefault()))
     val now: StateFlow<ZonedDateTime> = _now
+    private val _events = MutableSharedFlow<AlarmListEvent>()
+    val events = _events.asSharedFlow()
 
     init {
         viewModelScope.launch {
@@ -55,7 +63,15 @@ class AlarmListViewModel @Inject constructor(
     }
 
     fun onToggle(alarm: Alarm, enabled: Boolean) = viewModelScope.launch {
-        toggleAlarm(alarm.id, enabled)
+        try {
+            toggleAlarm(alarm.id, enabled)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ExactAlarmPermissionRequiredException) {
+            _events.emit(AlarmListEvent(e.message.orEmpty(), needsExactAlarmPermission = true))
+        } catch (e: Exception) {
+            _events.emit(AlarmListEvent("알람 상태를 변경하지 못했습니다. 권한 설정과 기기 저장 공간을 확인해 주세요."))
+        }
     }
 
     fun onDelete(alarmId: Int) = viewModelScope.launch {
@@ -74,5 +90,5 @@ class AlarmListViewModel @Inject constructor(
         return NextTriggerFormatter.formatKor(triggerAtUtcMillis, nowZdt, true)
     }
 
-    fun canOpenAddAlarm(): Boolean = permissionChecker.hasExactAlarm()
+    fun hasExactAlarmPermission(): Boolean = permissionChecker.hasExactAlarm()
 }

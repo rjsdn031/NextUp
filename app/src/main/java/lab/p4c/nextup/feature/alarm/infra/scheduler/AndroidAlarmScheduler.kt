@@ -9,6 +9,7 @@ import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import lab.p4c.nextup.core.common.permission.ExactAlarmPermissionRequiredException
 import lab.p4c.nextup.core.domain.alarm.model.Alarm
 import lab.p4c.nextup.core.domain.alarm.port.AlarmScheduler
 import lab.p4c.nextup.feature.alarm.ui.ringing.AlarmRingingActivity
@@ -25,10 +26,15 @@ class AndroidAlarmScheduler @Inject constructor(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val canExact = alarmManager.canScheduleExactAlarms()
             Log.d(TAG, "canScheduleExactAlarms=$canExact")
+            if (!canExact) throw ExactAlarmPermissionRequiredException()
         }
 
         val firePi = buildFirePendingIntent(id)
-        setAlarmClock(id, triggerAtUtcMillis, firePi)
+        try {
+            setAlarmClock(id, triggerAtUtcMillis, firePi)
+        } catch (e: SecurityException) {
+            throw ExactAlarmPermissionRequiredException(e)
+        }
     }
 
     override fun cancel(id: Int) {

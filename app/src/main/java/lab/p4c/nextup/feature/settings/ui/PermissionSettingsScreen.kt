@@ -47,7 +47,6 @@ import lab.p4c.nextup.platform.permission.BatteryOptimizationPermission
 import lab.p4c.nextup.platform.permission.ExactAlarmPermission
 import lab.p4c.nextup.platform.permission.MicrophonePermission
 import lab.p4c.nextup.platform.permission.NotificationPermission
-import lab.p4c.nextup.platform.permission.OverlayPermission
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -114,15 +113,6 @@ fun PermissionSettingsRoute(onBack: () -> Unit) {
                         )
                     }
                 }
-                if (!permissions.overlayGranted) {
-                    item(key = "overlay") {
-                        PermissionSettingsCard(
-                            title = "오버레이 권한",
-                            summary = "앱 위에 그리기 필요",
-                            onClick = { OverlayPermission.request(context) },
-                        )
-                    }
-                }
                 if (!permissions.accessibilityEnabled) {
                     item(key = "accessibility") {
                         PermissionSettingsCard(
@@ -182,13 +172,12 @@ private fun PermissionSettingsCard(
 internal data class PermissionSettingsState(
     val batteryIgnored: Boolean,
     val exactGranted: Boolean,
-    val overlayGranted: Boolean,
     val accessibilityEnabled: Boolean,
     val notificationsGranted: Boolean,
     val microphoneGranted: Boolean,
 ) {
     val allGranted: Boolean
-        get() = batteryIgnored && exactGranted && overlayGranted && accessibilityEnabled &&
+        get() = batteryIgnored && exactGranted && accessibilityEnabled &&
             notificationsGranted && microphoneGranted
 }
 
@@ -214,7 +203,6 @@ internal fun rememberPermissionSettingsState(): MutableState<PermissionSettingsS
 private fun readPermissionSettings(context: Context) = PermissionSettingsState(
     batteryIgnored = BatteryOptimizationPermission.isIgnoring(context),
     exactGranted = ExactAlarmPermission.canSchedule(context),
-    overlayGranted = OverlayPermission.canDraw(context),
     accessibilityEnabled = AccessibilityPermission.isEnabled(context),
     notificationsGranted = NotificationPermission.isGranted(context),
     microphoneGranted = MicrophonePermission.isGranted(context),

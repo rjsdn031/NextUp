@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import lab.p4c.nextup.feature.alarm.ui.util.NextTriggerFormatter
 import lab.p4c.nextup.core.common.time.daysToIndices
+import lab.p4c.nextup.core.common.permission.ExactAlarmPermissionRequiredException
 import lab.p4c.nextup.core.domain.alarm.model.Alarm
 import lab.p4c.nextup.core.domain.alarm.port.AlarmRepository
 import lab.p4c.nextup.core.domain.alarm.usecase.DeleteAlarmAndCancel
@@ -173,7 +174,11 @@ class EditAlarmViewModel @Inject constructor(
             val enabled = runCatching { repo.getById(s.id)?.enabled }
                 .onFailure { if (it is CancellationException) throw it }
                 .getOrNull() ?: s.enabled
-            _ui.value = _ui.value.copy(enabled = enabled)
+            _ui.value = _ui.value.copy(
+                enabled = enabled,
+                errorMessage = if (e is ExactAlarmPermissionRequiredException) e.message
+                    else "알람을 저장하지 못했습니다. 권한 설정과 기기 저장 공간을 확인해 주세요.",
+            )
             onDone(false)
         } finally {
             _ui.value = _ui.value.copy(isBusy = false)

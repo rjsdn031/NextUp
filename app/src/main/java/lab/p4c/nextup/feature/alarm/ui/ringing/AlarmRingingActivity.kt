@@ -28,9 +28,11 @@ import lab.p4c.nextup.core.domain.alarm.port.AlarmRepository
 import lab.p4c.nextup.core.domain.alarm.usecase.DismissAlarm
 import lab.p4c.nextup.core.domain.system.TimeProvider
 import lab.p4c.nextup.feature.alarm.infra.player.AlarmPlayerService
+import lab.p4c.nextup.feature.alarm.infra.player.AlarmRingingState
 import lab.p4c.nextup.feature.alarm.infra.scheduler.AlarmReceiver
 import lab.p4c.nextup.feature.alarm.infra.scheduler.AndroidAlarmScheduler
 import lab.p4c.nextup.feature.blocking.infra.BlockGate
+import lab.p4c.nextup.core.common.permission.ExactAlarmPermissionRequiredException
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -58,6 +60,7 @@ class AlarmRingingActivity : ComponentActivity() {
     @Inject lateinit var scheduler: AndroidAlarmScheduler
     @Inject lateinit var dismissAlarm: DismissAlarm
     @Inject lateinit var blockGate: BlockGate
+    @Inject lateinit var ringingState: AlarmRingingState
 
     private var exitHandled = false
     private var timeoutReceiverRegistered = false
@@ -388,9 +391,7 @@ class AlarmRingingActivity : ComponentActivity() {
             }
 
             val trigger = System.currentTimeMillis() + currentSnoozeInterval * 60_000L
-            scheduler.cancel(id)
-
-            scheduler.schedule(id, trigger, alarm)
+            if (!scheduleSnoozeSafely(id, trigger, alarm)) return
 
             val nextTime = Instant.ofEpochMilli(trigger)
                 .atZone(ZoneId.systemDefault())
@@ -460,13 +461,30 @@ class AlarmRingingActivity : ComponentActivity() {
 
         val trigger = System.currentTimeMillis() + alarm.snoozeInterval * 60_000L
 
-        scheduler.cancel(id)
-
-        scheduler.schedule(id, trigger, alarm)
+        if (!scheduleSnoozeSafely(id, trigger, alarm)) return
         finish()
     }
 
+    private fun scheduleSnoozeSafely(id: Int, trigger: Long, alarm: Alarm): Boolean {
+        return try {
+            scheduler.cancel(id)
+            scheduler.schedule(id, trigger, alarm)
+            true
+        } catch (e: Exception) {
+            Log.e("AlarmRinging", "Snooze scheduling failed id=$id", e)
+            val message = if (e is ExactAlarmPermissionRequiredException) e.message
+                else "다시 울림을 예약하지 못했습니다. 권한 설정을 확인해 주세요."
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+            lifecycleScope.launch {
+                runCatching { dismissAlarm(id) }
+                handleTimeoutDismissInternal(id)
+            }
+            false
+        }
+    }
+
     private fun stopPlayer(id: Int) {
+        ringingState.setRinging(false)
         stopService(
             Intent(this, AlarmPlayerService::class.java)
                 .putExtra(AlarmReceiver.EXTRA_ALARM_ID, id)

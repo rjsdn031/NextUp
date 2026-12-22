@@ -14,17 +14,24 @@ import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.navigation.NavController
 import lab.p4c.nextup.app.ui.util.clickableThrottle
 import lab.p4c.nextup.app.ui.util.navigateFrom
+import lab.p4c.nextup.core.common.permission.ExactAlarmPermissionRequiredException
 import lab.p4c.nextup.core.common.time.dayOfWeekToKor
 import lab.p4c.nextup.core.common.time.formatTimeOfDay
 import lab.p4c.nextup.core.domain.alarm.model.Alarm
@@ -44,6 +51,31 @@ fun AlarmListScreen(
     val now by vm.now.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var exactAlarmGranted by remember { mutableStateOf(vm.hasExactAlarmPermission()) }
+
+    fun openPermissionSettings() {
+        exactAlarmGranted = false
+        Toast.makeText(ctx, ExactAlarmPermissionRequiredException().message, Toast.LENGTH_LONG).show()
+        navController.navigateFrom(lifecycle, "permissions")
+    }
+
+    DisposableEffect(lifecycle, vm) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) exactAlarmGranted = vm.hasExactAlarmPermission()
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(vm) {
+        vm.events.collect { event ->
+            if (event.needsExactAlarmPermission) {
+                openPermissionSettings()
+            } else {
+                Toast.makeText(ctx, event.message, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
 
     val c = MaterialTheme.colorScheme
 
@@ -61,15 +93,10 @@ fun AlarmListScreen(
         floatingActionButton = {
             AlarmFAB(
                 onClick = {
-                    if (vm.canOpenAddAlarm()) {
+                    if (vm.hasExactAlarmPermission()) {
                         navController.navigateFrom(lifecycle, "add")
                     } else {
-                        Toast.makeText(
-                            ctx,
-                            "알람 추가를 위해 ‘정확한 알람’ 권한이 필요합니다",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                        navController.navigateFrom(lifecycle, "settings")
+                        openPermissionSettings()
                     }
                 }
             )
@@ -81,7 +108,8 @@ fun AlarmListScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            val nextMessage = remember(alarms, now) {
+            val nextMessage = remember(alarms, now, exactAlarmGranted) {
+                if (!exactAlarmGranted) return@remember "정확한 알람 권한을 허용해야 알람이 울립니다"
                 val nextMillis =
                     alarms.asSequence()
                         .filter { it.enabled }
@@ -111,7 +139,13 @@ fun AlarmListScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickableThrottle { navController.navigateFrom(lifecycle, "edit/${alarm.id}") }
+                            .clickableThrottle {
+                                if (vm.hasExactAlarmPermission()) {
+                                    navController.navigateFrom(lifecycle, "edit/${alarm.id}")
+                                } else {
+                                    openPermissionSettings()
+                                }
+                            }
                     ) {
                         AlarmTile(
                             time = timeText,

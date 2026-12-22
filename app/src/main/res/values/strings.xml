@@ -6,6 +6,9 @@
     <string name="permission_settings_summary">아직 설정하지 않은 권한을 확인하세요</string>
     <string name="permission_settings_summary_complete">모든 권한 설정 완료</string>
     <string name="permission_settings_complete">모든 권한이 설정되어 있어요.</string>
+    <string name="blocking_microphone_unavailable">마이크 권한이 꺼져 있어 음성으로 차단을 해제할 수 없어요. 권한을 허용하거나 이번 차단을 건너뛸 수 있어요.</string>
+    <string name="blocking_speech_unavailable">이 기기에서 음성 인식을 실행할 수 없어요. 이번 차단을 건너뛸 수 있어요.</string>
+    <string name="blocking_skip_current">이번 차단 건너뛰기</string>
     <string name="privacy_policy_url" translatable="false">https://rumbling-beef-23f.notion.site/NextUp-437b4bccda3c808a9a5bdccb5ffb5696?pvs=74</string>
     <string name="privacy_policy_link">개인정보처리방침 보기</string>
     <string name="privacy_policy_browser_unavailable">브라우저를 열 수 없습니다. 아래 주소를 복사해 브라우저에서 열어 주세요.</string>
