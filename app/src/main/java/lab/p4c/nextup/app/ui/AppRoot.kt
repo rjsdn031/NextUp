@@ -25,11 +25,13 @@ import lab.p4c.nextup.feature.alarm.ui.picker.AlarmSoundPickerRoute
 import lab.p4c.nextup.feature.alarm.ui.picker.AlarmVibrationPickerRoute
 import lab.p4c.nextup.feature.settings.ui.AlarmSettingsScreen
 import lab.p4c.nextup.feature.settings.ui.BlockTargetSettingsRoute
+import lab.p4c.nextup.feature.settings.ui.PermissionSettingsRoute
 import lab.p4c.nextup.feature.goal.ui.GoalScreen
 import lab.p4c.nextup.feature.privacy.ui.FirstLaunchPrivacyConsent
 
 private object Routes {
     const val SETTINGS = "settings"
+    const val PERMISSION_SETTINGS = "permissions"
     const val TARGET_SETTINGS = "blockTargets"
     const val ALARMLIST = "alarm/list"
     const val ADD = "add"
@@ -101,6 +103,9 @@ fun AppRoot() {
         }
         composable(Routes.SETTINGS) {
             AlarmSettingsScreen(navController)
+        }
+        composable(Routes.PERMISSION_SETTINGS) { entry ->
+            PermissionSettingsRoute(onBack = { navController.popBackStackFrom(entry.lifecycle) })
         }
         composable(Routes.TARGET_SETTINGS) { entry ->
             BlockTargetSettingsRoute(onBack = { navController.popBackStackFrom(entry.lifecycle) })
