@@ -21,7 +21,6 @@ import kotlinx.coroutines.*
 import lab.p4c.nextup.feature.alarm.infra.scheduler.AlarmReceiver
 import lab.p4c.nextup.core.domain.alarm.model.Alarm
 import lab.p4c.nextup.core.domain.alarm.model.AlarmSound
-import lab.p4c.nextup.core.domain.alarm.port.AlarmRepository
 import androidx.core.net.toUri
 import lab.p4c.nextup.platform.permission.NotificationPermission
 import kotlin.getValue
@@ -29,9 +28,8 @@ import kotlin.getValue
 @AndroidEntryPoint
 class AlarmPlayerService : Service() {
 
-    @Inject lateinit var repo: AlarmRepository
     @Inject lateinit var ringingState: AlarmRingingState
-    @Inject lateinit var dismissAlarm: lab.p4c.nextup.core.domain.alarm.usecase.DismissAlarm
+    @Inject lateinit var ringingSession: AlarmRingingSession
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val audioManager by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
@@ -72,7 +70,7 @@ class AlarmPlayerService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         cancelRingTimeout()
         fadeJob?.cancel()
-        player?.stop(); player?.release(); player = null
+        stopAndReleasePlayerSafely()
         vibrator?.cancel()
 
         currentSessionId++
@@ -87,11 +85,23 @@ class AlarmPlayerService : Service() {
         }
 
         ringingState.setRinging(true, id)
+        val sessionToken = ringingSession.begin(id)
 
         startForeground(id, buildNotification("알람", "일어날 시간입니다!", id))
 
         scope.launch {
-            val alarm = withContext(Dispatchers.IO) { repo.getById(id) } ?: run { stopSelf(); return@launch }
+            val alarm = try {
+                ringingSession.load(sessionToken)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("AlarmPlayer", "Could not load alarm id=$id", e)
+                null
+            } ?: run {
+                if (sessionId == currentSessionId && ringingSession.state.value.token == sessionToken) stopSelf()
+                return@launch
+            }
+            if (sessionId != currentSessionId) return@launch
 
             updateNotification(
                 title = alarm.name.ifBlank { "알람" },
@@ -100,7 +110,7 @@ class AlarmPlayerService : Service() {
             )
 
             // 재생 시작
-            startRingTimeout(id)
+            startRingTimeout(sessionId, sessionToken)
             startPlayback(alarm, sessionId)
         }
 
@@ -110,7 +120,7 @@ class AlarmPlayerService : Service() {
     override fun onDestroy() {
         cancelRingTimeout()
         fadeJob?.cancel()
-        player?.stop(); player?.release(); player = null
+        stopAndReleasePlayerSafely()
         vibrator?.cancel()
         restoreAlarmVolume()
         scope.cancel()
@@ -119,30 +129,31 @@ class AlarmPlayerService : Service() {
         super.onDestroy()
     }
 
-    private suspend fun onRingTimeout(alarmId: Int) = withContext(NonCancellable) {
+    private suspend fun onRingTimeout(sessionId: Int, sessionToken: Long) = withContext(NonCancellable) {
+        if (sessionId != currentSessionId || ringingSession.state.value.token != sessionToken) return@withContext
         try {
             cancelRingTimeout()
             fadeJob?.cancel()
 
-            Log.i("AlarmPlayer", "TIMEOUT broadcast send id=$alarmId action=$ACTION_RING_TIMEOUT")
-            sendBroadcast(
-                Intent(ACTION_RING_TIMEOUT)
-                    .setPackage(packageName)
-                    .putExtra(EXTRA_ALARM_ID, alarmId)
-            )
-
             stopAndReleasePlayerSafely()
             vibrator?.cancel()
-
-            withContext(Dispatchers.IO) {
-                dismissAlarm(alarmId)
+            ringingState.setRinging(false)
+            ringingSession.requestExit(sessionToken, AlarmExitAction.TIMEOUT)
+            when (val result = ringingSession.completeQueued(sessionToken)) {
+                is AlarmExitResult.SnoozeFailed -> Log.e("AlarmPlayer", "Auto snooze failed", result.error)
+                is AlarmExitResult.Dismissed -> result.error?.let {
+                    Log.e("AlarmPlayer", "Could not finish timed out alarm", it)
+                }
+                else -> Unit
             }
         } catch (e: Exception) {
-            Log.e("AlarmPlayer", "onRingTimeout failed alarmId=$alarmId", e)
+            Log.e("AlarmPlayer", "onRingTimeout failed session=$sessionToken", e)
         } finally {
-            ringingState.setRinging(false)
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            if (sessionId == currentSessionId && ringingSession.state.value.token == sessionToken) {
+                ringingState.setRinging(false)
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+            }
         }
     }
 
@@ -216,11 +227,11 @@ class AlarmPlayerService : Service() {
         player = null
     }
 
-    private fun startRingTimeout(alarmId: Int) {
+    private fun startRingTimeout(sessionId: Int, sessionToken: Long) {
         timeoutJob?.cancel()
         timeoutJob = scope.launch {
             delay(RING_TIMEOUT_MS)
-            onRingTimeout(alarmId)
+            onRingTimeout(sessionId, sessionToken)
         }
     }
 
@@ -299,7 +310,5 @@ class AlarmPlayerService : Service() {
         const val CHANNEL_ID = "alarm_channel"
         const val RING_TIMEOUT_MS = 10 * 60 * 1000L // 10 min
 
-        const val ACTION_RING_TIMEOUT = "lab.p4c.nextup.action.ALARM_RING_TIMEOUT"
-        const val EXTRA_ALARM_ID = "extra_alarm_id"
     }
 }

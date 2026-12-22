@@ -12,191 +12,137 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.*
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
-import androidx.core.content.edit
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Lifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.yield
-import lab.p4c.nextup.app.ui.theme.NextUpTheme
-import lab.p4c.nextup.core.domain.alarm.model.Alarm
-import lab.p4c.nextup.core.domain.alarm.port.AlarmRepository
-import lab.p4c.nextup.core.domain.alarm.usecase.DismissAlarm
-import lab.p4c.nextup.core.domain.system.TimeProvider
-import lab.p4c.nextup.feature.alarm.infra.player.AlarmPlayerService
-import lab.p4c.nextup.feature.alarm.infra.player.AlarmRingingState
-import lab.p4c.nextup.feature.alarm.infra.scheduler.AlarmReceiver
-import lab.p4c.nextup.feature.alarm.infra.scheduler.AndroidAlarmScheduler
-import lab.p4c.nextup.feature.blocking.infra.BlockGate
-import lab.p4c.nextup.core.common.permission.ExactAlarmPermissionRequiredException
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
+import lab.p4c.nextup.app.ui.theme.NextUpTheme
+import lab.p4c.nextup.core.common.permission.ExactAlarmPermissionRequiredException
+import lab.p4c.nextup.feature.alarm.infra.player.AlarmExitAction
+import lab.p4c.nextup.feature.alarm.infra.player.AlarmExitPhase
+import lab.p4c.nextup.feature.alarm.infra.player.AlarmExitResult
+import lab.p4c.nextup.feature.alarm.infra.player.AlarmPlayerService
+import lab.p4c.nextup.feature.alarm.infra.player.AlarmRingingSession
+import lab.p4c.nextup.feature.alarm.infra.player.AlarmRingingState
+import lab.p4c.nextup.feature.alarm.infra.scheduler.AlarmReceiver
 
-private const val SNOOZE_PREF = "alarm_snooze"
-const val ACTION_BLOCK_READY_ENDED = "ACTION_BLOCK_READY_ENDED"
 private const val USER_LEAVE_EXIT_ARM_DELAY_MS = 500L
-
-private val timeFormatter =
-    DateTimeFormatter.ofPattern("HH:mm")
-private fun instanceKey(id: Int) = "snooze_instance_$id"
-private fun usedKey(id: Int) = "snooze_used_$id"
-
-private enum class ExitAction {
-    DISMISS,
-    TIMEOUT,
-    SNOOZE,
-}
+private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 @AndroidEntryPoint
 class AlarmRingingActivity : ComponentActivity() {
-
-    @Inject lateinit var repo: AlarmRepository
-    @Inject lateinit var timeProvider: TimeProvider
-    @Inject lateinit var scheduler: AndroidAlarmScheduler
-    @Inject lateinit var dismissAlarm: DismissAlarm
-    @Inject lateinit var blockGate: BlockGate
+    @Inject lateinit var session: AlarmRingingSession
     @Inject lateinit var ringingState: AlarmRingingState
 
-    private var exitHandled = false
-    private var timeoutReceiverRegistered = false
+    private var alarmId by mutableIntStateOf(-1)
+    private val displayOwner = Any()
     private var screenOffReceiverRegistered = false
-
-    private var currentAlarm: Alarm? = null
-    private var currentCanSnooze = false
-    private var currentSnoozeInterval = 5
-    private var currentMaxSnoozeCount = 3
-    private var currentIsHandling = false
-
-    private var exitProcessingStarted = false
-    private var pendingExitAction: ExitAction? = null
     private var userLeaveExitArmedAtMs = Long.MAX_VALUE
-
-
-    private val snoozePrefs by lazy {
-        applicationContext.getSharedPreferences(SNOOZE_PREF, MODE_PRIVATE)
-    }
-
-    private val timeoutReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            Log.i("AlarmRinging", "timeoutReceiver onReceive intent=$intent")
-            if (intent?.action != AlarmPlayerService.ACTION_RING_TIMEOUT) return
-
-            val targetId = intent.getIntExtra(AlarmPlayerService.EXTRA_ALARM_ID, -1)
-            if (targetId <= 0) return
-
-            val currentId = this@AlarmRingingActivity.intent
-                .getIntExtra(AlarmReceiver.EXTRA_ALARM_ID, -1)
-
-            if (targetId != currentId) return
-
-            requestExitAction(targetId, ExitAction.TIMEOUT)
-        }
-    }
 
     private val screenOffReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action != Intent.ACTION_SCREEN_OFF) return
-
-            val id = this@AlarmRingingActivity.intent
-                .getIntExtra(AlarmReceiver.EXTRA_ALARM_ID, -1)
-
-            if (id > 0) {
-                Log.d("AlarmRinging", "Screen off -> default exit")
-                requestDefaultExit(id)
-            }
+            if (intent?.action == Intent.ACTION_SCREEN_OFF) requestDefaultExit()
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         setShowWhenLocked(true)
         setTurnScreenOn(true)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (!readAlarmIntent(intent, finishIfInvalid = true)) return
 
-        val id = intent.getIntExtra(AlarmReceiver.EXTRA_ALARM_ID, -1)
-        if (id <= 0) {
-            finish()
-            return
-        }
-
-        registerScreenOffReceiver()
+        ContextCompat.registerReceiver(
+            this, screenOffReceiver,
+            android.content.IntentFilter(Intent.ACTION_SCREEN_OFF),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        screenOffReceiverRegistered = true
+        onBackPressedDispatcher.addCallback(this) { requestDefaultExit() }
 
         setContent {
-            var title by remember { mutableStateOf("알람") }
-            var body by remember { mutableStateOf("일어날 시간입니다!") }
+            val snapshot by session.state.collectAsStateWithLifecycle()
+            val alarm = snapshot.alarm.takeIf { snapshot.alarmId == alarmId }
 
-            var snoozeInterval by remember { mutableIntStateOf(5) }
-            var maxSnoozeCount by remember { mutableIntStateOf(3) }
-            var canSnooze by remember { mutableStateOf(false) }
-
-            var alarm by remember { mutableStateOf<Alarm?>(null) }
-            var isHandling by remember { mutableStateOf(false) }
-
-            LaunchedEffect(id) {
-                val loadedAlarm = withContext(Dispatchers.IO) { repo.getById(id) } ?: return@LaunchedEffect
-                alarm = loadedAlarm
-                currentAlarm = loadedAlarm
-
-                title = loadedAlarm.name.ifBlank { "알람" }
-                body = loadedAlarm.notificationBody
-
-                snoozeInterval = loadedAlarm.snoozeInterval
-                maxSnoozeCount = loadedAlarm.maxSnoozeCount
-
-                currentSnoozeInterval = loadedAlarm.snoozeInterval
-                currentMaxSnoozeCount = loadedAlarm.maxSnoozeCount
-
-                if (!snoozePrefs.contains(instanceKey(id))) {
-                    snoozePrefs.edit {
-                        putLong(instanceKey(id), System.currentTimeMillis())
-                        putInt(usedKey(id), 0)
+            LaunchedEffect(alarmId) {
+                val requestedId = alarmId
+                val token = session.open(requestedId)
+                try {
+                    if (session.load(token) == null && session.state.value.token == token) {
+                        stopPlayer()
+                        finish()
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e("AlarmRinging", "Could not load alarm id=$requestedId", e)
+                    if (session.state.value.token == token && alarmId == requestedId) {
+                        stopPlayer()
+                        finish()
                     }
                 }
-
-                val used = snoozePrefs.getInt(usedKey(id), 0)
-                val computedCanSnooze =
-                    loadedAlarm.snoozeEnabled && (used < loadedAlarm.maxSnoozeCount)
-
-                canSnooze = computedCanSnooze
-                currentCanSnooze = computedCanSnooze
             }
 
-            DisposableEffect(id) {
-                val callback = onBackPressedDispatcher.addCallback(this@AlarmRingingActivity) {
-                    requestDefaultExit(id)
-                }
-                onDispose { callback.remove() }
+            LaunchedEffect(alarmId, snapshot.token, snapshot.exitPhase) {
+                if (snapshot.alarmId != alarmId) return@LaunchedEffect
+                val result = (snapshot.exitPhase as? AlarmExitPhase.Finished)?.result
+                    ?: return@LaunchedEffect
+                showExitResult(result)
+                finish()
             }
 
             NextUpTheme {
                 RingingScreen(
-                    title = title,
-                    body = body,
-                    showSnooze = canSnooze,
-                    snoozeMinutes = snoozeInterval,
-                    onDismiss = {
-                        requestExitAction(id, ExitAction.DISMISS)
-                    },
-                    onSnooze = {
-                        requestExitAction(id, ExitAction.SNOOZE)
-                    }
+                    title = alarm?.name?.ifBlank { "알람" } ?: "알람",
+                    body = alarm?.notificationBody ?: "일어날 시간입니다!",
+                    showSnooze = alarm != null && snapshot.canSnooze && snapshot.acceptsExit,
+                    snoozeMinutes = alarm?.snoozeInterval ?: 5,
+                    onDismiss = { requestExit(AlarmExitAction.DISMISS) },
+                    onSnooze = { requestExit(AlarmExitAction.SNOOZE) },
                 )
             }
-
-            LaunchedEffect(alarm, canSnooze, snoozeInterval, maxSnoozeCount, isHandling) {
-                currentAlarm = alarm
-                currentCanSnooze = canSnooze
-                currentSnoozeInterval = snoozeInterval
-                currentMaxSnoozeCount = maxSnoozeCount
-                currentIsHandling = isHandling
-            }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        readAlarmIntent(intent, finishIfInvalid = false)
+    }
+
+    private fun readAlarmIntent(intent: Intent, finishIfInvalid: Boolean): Boolean {
+        val id = intent.getIntExtra(AlarmReceiver.EXTRA_ALARM_ID, -1)
+        val playingId = ringingState.currentAlarmId()
+        if (id <= 0 || (playingId != null && playingId != id)) {
+            if (finishIfInvalid) finish()
+            return false
+        }
+        setIntent(intent)
+        alarmId = id
+        session.open(id)
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) session.attachDisplay(displayOwner, id)
+        return true
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (alarmId > 0 && !isFinishing) session.attachDisplay(displayOwner, alarmId)
+    }
+
+    override fun onStop() {
+        session.detachDisplay(displayOwner)
+        super.onStop()
     }
 
     override fun onResume() {
@@ -204,297 +150,70 @@ class AlarmRingingActivity : ComponentActivity() {
         userLeaveExitArmedAtMs = SystemClock.elapsedRealtime() + USER_LEAVE_EXIT_ARM_DELAY_MS
     }
 
-    override fun onStart() {
-        super.onStart()
-
-        val filter = android.content.IntentFilter(
-            AlarmPlayerService.ACTION_RING_TIMEOUT
-        )
-
-        ContextCompat.registerReceiver(
-            this,
-            timeoutReceiver,
-            filter,
-            ContextCompat.RECEIVER_NOT_EXPORTED
-        )
-
-        timeoutReceiverRegistered = true
-    }
-
-    override fun onStop() {
-        if (timeoutReceiverRegistered) {
-            runCatching { unregisterReceiver(timeoutReceiver) }
-            timeoutReceiverRegistered = false
-        }
-
-        super.onStop()
-    }
-
     override fun onDestroy() {
-        unregisterScreenOffReceiver()
+        session.detachDisplay(displayOwner)
+        if (screenOffReceiverRegistered) unregisterReceiver(screenOffReceiver)
         super.onDestroy()
     }
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-
-        if (!shouldHandleUserLeaveExit()) {
-            Log.d("AlarmRinging", "Ignore early onUserLeaveHint")
-            return
-        }
-
-        val id = intent.getIntExtra(AlarmReceiver.EXTRA_ALARM_ID, -1)
-        if (id > 0) {
-            requestDefaultExit(id)
-        }
+        if (SystemClock.elapsedRealtime() >= userLeaveExitArmedAtMs) requestDefaultExit()
     }
 
-    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        val id = intent.getIntExtra(AlarmReceiver.EXTRA_ALARM_ID, -1)
-        if (id <= 0) return super.onKeyDown(keyCode, event)
-
-        return when (keyCode) {
-            KeyEvent.KEYCODE_VOLUME_UP,
-            KeyEvent.KEYCODE_VOLUME_DOWN,
-            KeyEvent.KEYCODE_VOLUME_MUTE,
-            KeyEvent.KEYCODE_ASSIST,
-            KeyEvent.KEYCODE_VOICE_ASSIST -> {
-                requestDefaultExit(id)
-                true
-            }
-            else -> super.onKeyDown(keyCode, event)
-        }
-    }
-
-    private fun registerScreenOffReceiver() {
-        if (screenOffReceiverRegistered) return
-
-        ContextCompat.registerReceiver(
-            this,
-            screenOffReceiver,
-            android.content.IntentFilter(Intent.ACTION_SCREEN_OFF),
-            ContextCompat.RECEIVER_NOT_EXPORTED
-        )
-
-        screenOffReceiverRegistered = true
-    }
-
-    private fun unregisterScreenOffReceiver() {
-        if (!screenOffReceiverRegistered) return
-
-        runCatching { unregisterReceiver(screenOffReceiver) }
-        screenOffReceiverRegistered = false
-    }
-
-    private fun shouldHandleUserLeaveExit(): Boolean {
-        return !exitHandled &&
-                SystemClock.elapsedRealtime() >= userLeaveExitArmedAtMs
-    }
-
-    private fun requestDefaultExit(id: Int) {
-        val action = if (currentCanSnooze) ExitAction.SNOOZE else ExitAction.DISMISS
-        requestExitAction(id, action)
-    }
-
-    private fun requestExitAction(id: Int, incomingAction: ExitAction) {
-        if (exitHandled) return
-
-        pendingExitAction = chooseHigherPriorityAction(
-            current = pendingExitAction,
-            incoming = incomingAction
-        )
-
-        if (exitProcessingStarted) return
-        exitProcessingStarted = true
-
-        lifecycleScope.launch {
-            yield()
-
-            when (pendingExitAction ?: ExitAction.DISMISS) {
-                ExitAction.SNOOZE -> handleSnoozeInternal(id)
-                ExitAction.TIMEOUT -> handleTimeoutInternal(id)
-                ExitAction.DISMISS -> handleDismissInternal(id)
-            }
-        }
-    }
-
-    private fun chooseHigherPriorityAction(
-        current: ExitAction?,
-        incoming: ExitAction
-    ): ExitAction {
-        val currentPriority = priorityOf(current)
-        val incomingPriority = priorityOf(incoming)
-        return if (incomingPriority > currentPriority) incoming else current ?: incoming
-    }
-
-    private fun priorityOf(action: ExitAction?): Int {
-        return when (action) {
-            ExitAction.DISMISS -> 0
-            ExitAction.TIMEOUT -> 1
-            ExitAction.SNOOZE -> 2
-            null -> -1
-        }
-    }
-
-    private fun tryMarkExitHandled(): Boolean {
-        if (exitHandled) return false
-        exitHandled = true
-        return true
-    }
-
-    private fun handleDismissInternal(id: Int) {
-        if (!tryMarkExitHandled()) return
-
-        stopPlayer(id)
-        snoozePrefs.edit {
-            remove(instanceKey(id))
-            remove(usedKey(id))
-        }
-
-        lifecycleScope.launch {
-            runCatching { dismissAlarm(id) }
-
-            blockGate.disableForMinutes(
-                10,
-                timeProvider.now().toEpochMilli()
-            )
-            startBlockReadyTimer(10)
-            finish()
-        }
-    }
-
-    private fun handleSnoozeInternal(id: Int) {
-        if (!tryMarkExitHandled()) return
-        if (currentIsHandling) return
-
-        currentIsHandling = true
-        try {
-            val used = snoozePrefs.getInt(usedKey(id), 0)
-            if (used >= currentMaxSnoozeCount) {
-                currentCanSnooze = false
-                handleDismissInternal(id)
-                return
-            }
-
-            val snoozeCount = used + 1
-            snoozePrefs.edit { putInt(usedKey(id), snoozeCount) }
-
-            if (snoozeCount >= currentMaxSnoozeCount) {
-                currentCanSnooze = false
-            }
-
-            stopPlayer(id)
-
-            val alarm = currentAlarm ?: run {
-                finish()
-                return
-            }
-
-            val trigger = System.currentTimeMillis() + currentSnoozeInterval * 60_000L
-            if (!scheduleSnoozeSafely(id, trigger, alarm)) return
-
-            val nextTime = Instant.ofEpochMilli(trigger)
-                .atZone(ZoneId.systemDefault())
-                .toLocalTime()
-                .format(timeFormatter)
-
-            Toast.makeText(
-                this,
-                "${currentSnoozeInterval}분 후 알람이 다시 울립니다 ($nextTime)",
-                Toast.LENGTH_SHORT
-            ).show()
-
-            finish()
-        } finally {
-            currentIsHandling = false
-        }
-    }
-
-    private fun handleTimeoutInternal(id: Int) {
-        if (!tryMarkExitHandled()) return
-
-        stopPlayer(id)
-
-        lifecycleScope.launch {
-            val alarm = withContext(Dispatchers.IO) { repo.getById(id) }
-
-            if (alarm == null) {
-                handleTimeoutDismissInternal(id)
-                return@launch
-            }
-
-            val used = snoozePrefs.getInt(usedKey(id), 0)
-            val canAutoSnooze = alarm.snoozeEnabled && used < alarm.maxSnoozeCount
-
-            if (canAutoSnooze) {
-                handleAutoSnoozeInternal(
-                    id = id,
-                    alarm = alarm,
-                    used = used
-                )
-            } else {
-                handleTimeoutDismissInternal(id)
-            }
-        }
-    }
-
-    private fun handleTimeoutDismissInternal(id: Int) {
-        snoozePrefs.edit {
-            remove(instanceKey(id))
-            remove(usedKey(id))
-        }
-
-        lifecycleScope.launch {
-            blockGate.disableForMinutes(10, timeProvider.now().toEpochMilli())
-            startBlockReadyTimer(10)
-            finish()
-        }
-    }
-
-    private fun handleAutoSnoozeInternal(
-        id: Int,
-        alarm: Alarm,
-        used: Int
-    ) {
-        val nextCount = used + 1
-        snoozePrefs.edit { putInt(usedKey(id), nextCount) }
-
-        val trigger = System.currentTimeMillis() + alarm.snoozeInterval * 60_000L
-
-        if (!scheduleSnoozeSafely(id, trigger, alarm)) return
-        finish()
-    }
-
-    private fun scheduleSnoozeSafely(id: Int, trigger: Long, alarm: Alarm): Boolean {
-        return try {
-            scheduler.cancel(id)
-            scheduler.schedule(id, trigger, alarm)
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean = when (keyCode) {
+        KeyEvent.KEYCODE_VOLUME_UP,
+        KeyEvent.KEYCODE_VOLUME_DOWN,
+        KeyEvent.KEYCODE_VOLUME_MUTE,
+        KeyEvent.KEYCODE_ASSIST,
+        KeyEvent.KEYCODE_VOICE_ASSIST -> {
+            requestDefaultExit()
             true
-        } catch (e: Exception) {
-            Log.e("AlarmRinging", "Snooze scheduling failed id=$id", e)
-            val message = if (e is ExactAlarmPermissionRequiredException) e.message
-                else "다시 울림을 예약하지 못했습니다. 권한 설정을 확인해 주세요."
-            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-            lifecycleScope.launch {
-                runCatching { dismissAlarm(id) }
-                handleTimeoutDismissInternal(id)
-            }
-            false
+        }
+        else -> super.onKeyDown(keyCode, event)
+    }
+
+    private fun requestDefaultExit() {
+        // The session resolves this to dismissal if snoozing is disabled or exhausted.
+        requestExit(AlarmExitAction.SNOOZE)
+    }
+
+    private fun requestExit(action: AlarmExitAction) {
+        val snapshot = session.state.value
+        if (snapshot.alarmId != alarmId) return
+        if (!session.requestExit(snapshot.token, action)) return
+        stopPlayer()
+        lifecycleScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            session.completeQueued(snapshot.token)
         }
     }
 
-    private fun stopPlayer(id: Int) {
+    private fun stopPlayer() {
         ringingState.setRinging(false)
-        stopService(
-            Intent(this, AlarmPlayerService::class.java)
-                .putExtra(AlarmReceiver.EXTRA_ALARM_ID, id)
-        )
+        stopService(Intent(this, AlarmPlayerService::class.java))
     }
 
-    private fun startBlockReadyTimer(min: Long) {
-        lifecycleScope.launch {
-            kotlinx.coroutines.delay(min * 60_000L)
-            sendBroadcast(Intent(ACTION_BLOCK_READY_ENDED))
+    private fun showExitResult(result: AlarmExitResult) {
+        when (result) {
+            is AlarmExitResult.Snoozed -> if (result.notifyUser) {
+                val nextTime = Instant.ofEpochMilli(result.triggerAtUtcMillis)
+                    .atZone(ZoneId.systemDefault()).format(timeFormatter)
+                Toast.makeText(
+                    this,
+                    "${result.intervalMinutes}분 후 알람이 다시 울립니다 ($nextTime)",
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+            is AlarmExitResult.SnoozeFailed -> {
+                Log.e("AlarmRinging", "Snooze scheduling failed id=$alarmId", result.error)
+                val message = if (result.error is ExactAlarmPermissionRequiredException) result.error.message
+                    else "다시 울림을 예약하지 못했습니다. 권한 설정을 확인해 주세요."
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+            }
+            is AlarmExitResult.Dismissed -> result.error?.let {
+                Log.e("AlarmRinging", "Could not finish alarm id=$alarmId", it)
+            }
+            AlarmExitResult.AlarmMissing -> Unit
         }
     }
 }
