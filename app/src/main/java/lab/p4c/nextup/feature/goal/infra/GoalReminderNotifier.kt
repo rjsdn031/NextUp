@@ -56,12 +56,10 @@ class GoalReminderNotifier(private val context: Context) {
 
     private fun ensureChannel() {
         val manager = context.getSystemService(NotificationManager::class.java)
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "목표 입력 알림", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "매일 오후 6시 목표 입력을 알려드립니다."
-            }
-        )
+        val channel = manager.getNotificationChannel(CHANNEL_ID)
+            ?: NotificationChannel(CHANNEL_ID, "목표 입력 알림", NotificationManager.IMPORTANCE_HIGH)
+        channel.description = "설정한 시간에 목표 입력을 알려드립니다."
+        manager.createNotificationChannel(channel)
     }
 
     companion object {

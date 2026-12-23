@@ -7,6 +7,7 @@ import android.content.Intent
 import android.util.Log
 import java.time.ZonedDateTime
 import lab.p4c.nextup.core.domain.goal.nextGoalReminderAt
+import lab.p4c.nextup.feature.goal.data.GoalReminderSettingsStore
 import lab.p4c.nextup.platform.permission.ExactAlarmPermission
 
 object GoalReminderScheduler {
@@ -21,17 +22,19 @@ object GoalReminderScheduler {
             reminderIntent(context),
             PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE,
         )
-        // Keep a due reminder intact if the app is opened around 18:00 before it is delivered.
+        // Keep a due reminder intact if the app is opened just before it is delivered.
         if (existing == null) scheduleNext(context)
     }
 
-    fun scheduleNext(context: Context, now: ZonedDateTime = ZonedDateTime.now()) {
+    @Synchronized
+    fun scheduleNext(context: Context, now: ZonedDateTime = ZonedDateTime.now()): Boolean {
         if (!ExactAlarmPermission.canSchedule(context)) {
             Log.w(TAG, "Exact alarm permission is required to schedule the goal reminder.")
-            return
+            return false
         }
 
-        val next = nextGoalReminderAt(now)
+        val reminderTime = GoalReminderSettingsStore(context).getTime()
+        val next = nextGoalReminderAt(now, reminderTime)
         val pendingIntent = PendingIntent.getBroadcast(
             context,
             REQUEST_CODE,
@@ -47,9 +50,11 @@ object GoalReminderScheduler {
                 pendingIntent,
             )
             Log.d(TAG, "Goal reminder scheduled at $next")
+            return true
         } catch (e: SecurityException) {
             pendingIntent.cancel()
             Log.w(TAG, "Exact alarm permission was revoked before scheduling.", e)
+            return false
         }
     }
 

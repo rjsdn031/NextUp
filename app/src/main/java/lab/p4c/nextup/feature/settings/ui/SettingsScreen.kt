@@ -20,6 +20,7 @@ import lab.p4c.nextup.app.ui.theme.NextUpThemeTokens
 import lab.p4c.nextup.app.ui.util.navigateFrom
 import lab.p4c.nextup.app.ui.util.popBackStackFrom
 import lab.p4c.nextup.feature.privacy.ui.PrivacyConsentSettings
+import lab.p4c.nextup.feature.goal.ui.GoalReminderSettings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,6 +101,9 @@ fun AlarmSettingsScreen(navController: NavController) {
                         }
                     )
                 }
+            }
+            item {
+                GoalReminderSettings()
             }
             item {
                 PrivacyConsentSettings()
