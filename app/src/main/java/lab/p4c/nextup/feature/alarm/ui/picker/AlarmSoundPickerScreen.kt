@@ -3,12 +3,21 @@ package lab.p4c.nextup.feature.alarm.ui.picker
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -33,6 +43,9 @@ import lab.p4c.nextup.feature.alarm.infra.player.AlarmPreviewPlayer
 @Composable
 fun AlarmSoundPickerScreen(
     systemSounds: List<SystemTone>,
+    systemSoundsLoading: Boolean,
+    systemSoundsLoadFailed: Boolean,
+    onReloadSystemSounds: () -> Unit,
     onBack: () -> Unit,
     onSelect: (AlarmSound, String) -> Unit,
     modifier: Modifier = Modifier,
@@ -119,6 +132,41 @@ fun AlarmSoundPickerScreen(
         item {
             Spacer(Modifier.height(20.dp))
             AlarmPickerSectionTitle("시스템 기본 알람음")
+        }
+        if (systemSoundsLoading && availableSystemSounds.isEmpty()) {
+            item(key = "system:loading") {
+                Row(
+                    modifier = Modifier.padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    Text(
+                        "시스템 알람음 불러오는 중",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        } else if (systemSoundsLoadFailed) {
+            item(key = "system:error") {
+                Column {
+                    Text(
+                        "시스템 알람음을 불러오지 못했어요.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    TextButton(onClick = onReloadSystemSounds) { Text("다시 불러오기") }
+                }
+            }
+        } else if (availableSystemSounds.isEmpty()) {
+            item(key = "system:empty") {
+                Text(
+                    "사용 가능한 시스템 알람음이 없어요.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         items(availableSystemSounds, key = { "system:${it.sound.pickerKey()}" }) { item ->
             AlarmPickerOptionRow(
